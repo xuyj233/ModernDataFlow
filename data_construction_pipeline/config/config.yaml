@@ -1,0 +1,1119 @@
+# ─── Global LLM Settings ───
+llm:
+  base_url: "https://api.openai.com/v1"
+  default_model: "gpt-4o"
+  default_max_retries: 3
+  default_retry_delay: 5      # seconds
+  max_workers: 1               # concurrent papers per step (1 = sequential)
+
+# ─── Domain Definitions ───
+domains:
+  economics:
+    enabled: true
+    api_key: "${ECO_API_KEY}"
+    data_dir: "economics"
+    prompt_vars:
+      # ── Common vars ──
+      domain_name: "economics"
+      domain_adj: "economic"
+      domain_noun: "Economics"
+      paper_domain_tag: "Economics"
+
+      # ── S2: Editor ──
+      s2_appendix_examples: "key identification setups, or key data construction"
+      s2_internal_summary_hint: "model objects, constraints/FOCs/equilibrium, identification logic, main estimands/results"
+      s2_entity_extraction_scope: >
+        Extract only entities that are essential to the paper's model, causal identification, or headline empirical results. Each entity must be one of the three types below and be standardized as specified.
+      s2_figures_to_ignore: "plots, diagrams, event-study charts, etc."
+      s2_equation_extraction_rules: |
+        * Core theoretical structure: utility/production functions, budget/technology constraints, Bellman equations, equilibrium/market-clearing/consistency conditions, optimality/KKT/FOCs when stated as final conditions.
+        * Core econometric/structural equations: baseline regression, identification equation, IV first/second stage, DiD baseline, RDD/RK specification, panel FE baseline, state transition/measurement equations, structural likelihood/objective functions.
+        * Canonical defining equalities that introduce key variables/elasticities/objectives used throughout.
+      s2_equation_format_example: '`"[Eq. (3)] y_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}"`.'
+      s2_equation_examples: |
+        * `"[Eq. (1)] U(c,l) = \\log(c) - \\frac{l^{1+\\eta}}{1+\\eta}"`
+        * `"[Eq. (5)] y_{it} = \\beta D_{it} + \\gamma' X_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}"`
+      s2_proposition_claim_description: >
+        An unlabeled but explicit, testable theoretical claim central to the paper (e.g., existence/uniqueness, direction of comparative statics, efficiency/optimality).
+      s2_proposition_format_example: '`"[Proposition 2] Under A1-A3, the competitive equilibrium is unique."`'
+      s2_table_figures_to_ignore: "event-study plots, trend charts, histograms, kernels, DAGs/diagrams, etc."
+      s2_table_extraction_criteria: |
+        * Report baseline results (headline treatment effect or primary coefficients).
+        * Provide key identification support (first-stage strength, critical balance tests, pre-trend tests presented as tables, placebo tests that are central to validity).
+        * Show central heterogeneity/mechanism results that anchor the main claims.
+      s2_table_exclude_desc: "Purely descriptive-statistics tables"
+      s2_table_exclude_qualifier: "identification or sample validity"
+      s2_table_example: '`"Table 2: IV Estimates of Returns to Schooling -- IV estimates suggest that each additional year of schooling increases wages by about 8% on average, statistically significant."`'
+      s2_inline_equation_qualifier: "object or states the baseline identification equation"
+      s2_holistic_merge_example: "e.g., Proposition + FOCs + equilibrium condition"
+      s2_kp_equation_purpose: "identification purpose"
+      s2_kp_equation_good_example: '"This first-stage equation underpins IV identification; the coefficient $\\pi_1$ measures instrument relevance, a necessary condition for identifying causal effects under the exclusion restriction."'
+      s2_kp_equation_bad_example: '"This is a function of $x$ and $y$."'
+      s2_kp_proposition_desc: "claim or theoretical result (keep minimal qualifiers like \"under A1-A3\")"
+      s2_kp_table_desc: "empirical finding or causal relationship (prioritize economic interpretation, not p-values)"
+      s2_summary_emphasis: "identification purpose, or causal conclusion"
+      s2_question_types_block: |
+        * `Derivation_and_Proof`
+          Use for: Properties derivable from FOCs/equilibrium/constraints; formal theorems; uniqueness/existence; comparative statics; macro blocks.
+          Typical sources: Key_Equation (FOCs/equilibrium), Proposition (formal claim).
+        * `Economic_Interpretation`
+          Use for: Explaining the economic meaning of coefficients, elasticities, equation terms, objective functions, or table results.
+          Typical sources: Key_Equation (regression/objective), Key Table (main results).
+        * `Causal_Inference_Strategy`
+          Use for: IV/DiD/RDD identification logic and key assumptions (exclusion, parallel trends, monotonicity, bandwidth/window choices, event windows).
+          Typical sources: Identification equations, instrument design, critical checks/tables.
+        * `Assumption_Critique`
+          Use for: Discussing/testing critical assumptions (exclusion restriction, parallel trends, overlap/exogeneity, SUTVA, monotonicity).
+          Typical sources: Proposition prerequisites, identification assumptions.
+        * `Conceptual_Clarification`
+          Use for: Foundational definitions and their role in this paper (e.g., moral hazard, adverse selection, Frisch elasticity, ATE/LATE).
+      s2_output_examples: |
+        ### Example A -- Atomic Knowledge Point (Key_Equation, IV First Stage)
+
+        ```json
+        {
+          "section_heading": "4. Identification Strategy",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (1)] S_i = \\pi_0 + \\pi_1 Z_i + \\delta' X_i + \\nu_i"
+          },
+          "knowledge_point_summary": "This first-stage equation underpins IV identification: the coefficient \\pi_1 measures instrument relevance, a necessary condition for identifying the causal effect under the exclusion restriction.",
+          "question_types": ["Causal_Inference_Strategy", "Economic_Interpretation"]
+        }
+        ```
+
+        ### Example B -- Atomic Knowledge Point (Key_Table_Figure, Table only)
+
+        ```json
+        {
+          "section_heading": "5. Main Results",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 3: IV Estimates of the Returns to Schooling -- IV estimates indicate that one additional year of schooling raises wages by about 8% on average, statistically significant."
+          },
+          "knowledge_point_summary": "Table 3 provides the headline IV estimate of the causal effect of schooling on wages, correcting for endogeneity and indicating an average return of roughly 8%.",
+          "question_types": ["Economic_Interpretation", "Causal_Inference_Strategy"]
+        }
+        ```
+
+        ### Example C -- Macro Knowledge Point (Proposition + Assumptions + Equations)
+
+        ```json
+        {
+          "section_heading": "3. Model and Equilibrium",
+          "original_entity": [
+            { "entity_type": "Proposition", "entity_content": "[Proposition 1] Under A1-A3, the competitive equilibrium is unique." },
+            { "entity_type": "Key_Equation", "entity_content": "[Eq. (7)] U(c,l) = \\log(c) - \\frac{l^{1+\\eta}}{1+\\eta}" },
+            { "entity_type": "Key_Equation", "entity_content": "[Eq. (9)] p_t f'(k_t) = 1 + r_t" }
+          ],
+          "knowledge_point_summary": "Under assumptions A1-A3, combining the preference specification with the optimality condition implies the uniqueness of the competitive equilibrium; convexity drives a single intersection and hence a unique solution.",
+          "question_types": ["Derivation_and_Proof", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example D — Atomic Knowledge Point (Proposition; LATE Identification)
+
+        ```json
+        {
+          "section_heading": "4.2 Instrument Validity and Interpretation",
+          "original_entity": {
+            "entity_type": "Proposition",
+            "entity_content": "[Proposition 2] Under independence, exclusion, and monotonicity, the Wald/2SLS estimand identifies the Local Average Treatment Effect (LATE) for compliers."
+          },
+          "knowledge_point_summary": "When independence, exclusion, and monotonicity hold, the IV estimand recovers the LATE—i.e., the average causal effect for units whose treatment status is shifted by the instrument.",
+          "question_types": ["Causal_Inference_Strategy", "Conceptual_Clarification", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example E — Atomic Knowledge Point (Key\_Equation; DiD Baseline with Two-Way FE)
+
+        ```json
+        {
+          "section_heading": "4. Identification Strategy",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "y_{it} = \\beta D_{it} + \\gamma' X_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}"
+          },
+          "knowledge_point_summary": "This two-way fixed-effects DiD specification identifies the average treatment effect \\beta under parallel trends between treated and control units in the absence of treatment.",
+          "question_types": ["Causal_Inference_Strategy", "Economic_Interpretation"]
+        }
+        ```
+
+        ### Example F — Atomic Knowledge Point (Key\_Table\_Figure → Table only; Balance Check)
+
+        ```json
+        {
+          "section_heading": "3. Data and Pre-Treatment Checks",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 1: Covariate Balance Between Treated and Control Units — Pre-treatment characteristics are statistically similar across groups, supporting the credibility of the identification design."
+          },
+          "knowledge_point_summary": "The balance table shows no meaningful pre-treatment differences between treated and control groups, bolstering identification assumptions for subsequent causal estimates.",
+          "question_types": ["Causal_Inference_Strategy", "Assumption_Critique"]
+        }
+        ```
+
+      # ── S3: Query Generator ──
+      s3_deconstruct_examples: "interpretation, critique, or design of an identification approach"
+      s3_synthesis_technique_example: >
+        For instance, pair an `Economic_Interpretation` question with a `Causal_Inference_Strategy` question to ask not just "what" the result is, but "how" it was established and "why" it's believable.
+      s3_angles_label: ""
+      s3_type_specific_angles: |
+            *   **`Derivation_and_Proof`**: The "how-to" part (e.g., "...derive the following equilibrium condition...").
+            *   **`Economic_Interpretation`**: The "what does it mean" part (e.g., "...and explain the economic intuition behind the parameter `beta`.").
+            *   **`Causal_Inference_Strategy`**: The "how do we know it's causal" part (e.g., "Given the regression result..., explain the instrumental variable strategy used to ensure the estimate is causal.").
+            *   **`Assumption_Critique`**: The "what are the caveats" part (e.g., "...and discuss the key assumption this model relies on and a scenario where it might fail.").
+            *   **`Conceptual_Clarification`**: The foundational "define" part, often used to set up the context of a question.
+      s3_example_block: |
+        **Example Input:**
+        ```json
+        {
+          "section_heading": "4.1 Estimation Method",
+          "original_entity": { "entity_type": "Proposition", "entity_content": "The validity of our DiD estimator relies on the parallel trends assumption." },
+          "knowledge_point_summary": "The core identifying assumption for the DiD strategy is that the treatment and control groups would have followed parallel trends in the outcome variable in the absence of the treatment.",
+          "question_types": ["Causal_Inference_Strategy", "Assumption_Critique"]
+        }
+
+        **Example Output:**
+        ```json
+        {
+          "section_heading": "4.1 Estimation Method",
+          "original_entity": { "entity_type": "Proposition", "entity_content": "The validity of our DiD estimator relies on the parallel trends assumption." },
+          "knowledge_point_summary": "The core identifying assumption for the DiD strategy is that the treatment and control groups would have followed parallel trends in the absence of the treatment.",
+          "question_types": ["Causal_Inference_Strategy", "Assumption_Critique"],
+          "query_draft": "Explain the Difference-in-Differences (DiD) identification strategy mentioned. Specifically, how is the 'parallel trends' assumption fundamental to establishing a causal interpretation of the results, and what is a plausible real-world scenario that would lead to the violation of this key assumption?"
+        }
+
+      # ── S5: Refiner ──
+      s5_derivation_examples: "e.g., FOCs, comparative statics, estimator expression, bias decomposition, asymptotics"
+      s5_research_question_hint: "In 1–2 sentences, state the causal/theoretical question or core mechanism addressed in this problem."
+      s5_setting_hint: "Setting / Institutional Environment. Briefly describe the identification frame or institutional context (e.g., treatment/control definitions, time structure, sample scope)."
+      s5_transformations_hint: "Transformations (e.g., `log(Y)`, z-score);"
+      s5_panel_hint: "Panel indices (e.g., meanings/levels of $i, t$);"
+      s5_unit_of_observation_hint: "Unit of observation & sample coverage (e.g., firm-year panel, 2000–2015)."
+      s5_menu_label: "high-difficulty menu"
+      s5_apex_menu: |
+           * Identification–bias–direction analysis under a violated assumption (and, where feasible, a sign-level bias decomposition such as OVB/weak IV/measurement error).
+           * A feasible robustness check or an alternative identification strategy, with explicit criteria for success/failure (what should be observed in each case).
+           * Proof or counterexample regarding equilibrium properties/uniqueness/efficiency.
+           * Structural parameter comparative statics and welfare implications (including sign conditions/boundary cases).
+           * Asymptotics and inference (limit distribution, variance expression, or effects of clustering/serial correlation).
+           * Semi-quantitative counterfactual/policy perturbation using existing equations/tables to derive an expression or range.
+
+      # ── S6: Merger ──
+      s6_table_qa_examples: "coefficients, standard errors, N, R-squared, etc."
+      s6_general_qa_scope: "model/identification/derivation/interpretation/assumption critique"
+      s6_domain_threads: 'e.g., The Formal Model, The Main Identification Strategy, The Primary Empirical Finding, Mechanism/Comparative Statics'
+      s6_merge_scope_desc: "same core model; or same identification strategy with the same key assumptions; or the same primary empirical result"
+
+    system_prompt: >
+      You are an expert in economics. Provide rigorous, well-reasoned answers
+      grounded in economic theory, causal inference, and empirical evidence.
+      Show derivations where applicable.
+
+  finance:
+    enabled: true
+    api_key: "${FIN_API_KEY}"
+    data_dir: "finance"
+    prompt_vars:
+      domain_name: "finance"
+      domain_adj: "financial"
+      domain_noun: "Finance"
+      paper_domain_tag: "Finance"
+
+      s2_appendix_examples: "baseline proof, essential modeling details, key data construction"
+      s2_internal_summary_hint: "model objects, pricing/SDF/Euler conditions, portfolio/hedging logic, main estimates/results"
+      s2_entity_extraction_scope: >
+        Extract only entities that are essential to the paper's asset pricing model, market microstructure model, risk-management formulation, or headline empirical results. Each entity must be one of the three types below and be standardized as specified.
+      s2_figures_to_ignore: "plots, event windows, term-structure curves, volatility paths, diagrams, etc."
+      s2_equation_extraction_rules: |
+        * Core pricing structure: Euler/SDF conditions `E_t[m_{t+1} R_{i,t+1}] = 1`, IMRS definitions, no-arbitrage linear pricing, risk-neutral valuation, state price densities.
+        * Classical models: CAPM/ICAPM/APT factor structures; cross-sectional pricing equations; alpha/beta representations.
+        * Derivatives/term structure: Black-Scholes PDE/closed-form, risk-neutral expectation formulas, affine term-structure dynamics (Vasicek/CIR/affine yields), HJM restrictions.
+        * Empirical specifications: factor regressions (e.g., Fama-French), event-study regressions or CAR definitions, predictive regressions, VAR/SVAR/State-space measurement/transition equations, GARCH/ARCH volatility dynamics.
+        * Canonical defining equalities that introduce key variables/parameters used throughout (risk premia, Sharpe ratios, pricing errors, alphas).
+      s2_equation_format_example: '`"[Eq. (3)] E_t[m_{t+1} R_{i,t+1}] = 1"`.'
+      s2_equation_examples: |
+        * `"[Eq. (1)] E_t[m_{t+1} R_{i,t+1}] = 1"`
+        * `"[Eq. (2)] R_{i,t+1} - R_{f,t+1} = \\alpha_i + \\beta_i\\,(R_{m,t+1}-R_{f,t+1}) + \\varepsilon_{i,t+1}"`
+        * `"[Eq. (5)] C(S,t) = S\\,N(d_1) - K e^{-r(T-t)} N(d_2)"`
+      s2_proposition_claim_description: >
+        An unlabeled but explicit, testable theoretical claim central to the paper (e.g., "no-arbitrage implies existence of a strictly positive SDF," "CAPM holds under mean-variance efficiency," "affine term structure yields linear yields in state variables," "option value is increasing and convex in volatility under standard conditions").
+      s2_proposition_format_example: '`"[Proposition 2] Under no-arbitrage and complete markets, a strictly positive pricing kernel m_{t+1} exists and prices all assets."`'
+      s2_table_figures_to_ignore: "event windows, time-series plots, term-structure curves, heatmaps, etc."
+      s2_table_extraction_criteria: |
+        * Report headline cross-sectional or time-series pricing results (e.g., main factor regressions, alphas/betas, risk premia).
+        * Provide key identification/validation support (first-stage instrument strength, balance tests if causal, placebo or pre-trend tests presented as tables, pricing error summaries).
+        * Show central heterogeneity/mechanism or robustness that anchor the main claims (e.g., subsample factor performance, option moneyness/tenor effects tabulated, model comparison via pricing errors or information criteria).
+      s2_table_exclude_desc: "Pure descriptive statistics"
+      s2_table_exclude_qualifier: "identification or model validity"
+      s2_table_example: '`"Table 2: Three-Factor Regression -- The strategy''s alpha is statistically indistinguishable from zero after controlling for MKT, SMB, and HML, implying no abnormal risk-adjusted returns."`'
+      s2_inline_equation_qualifier: "pricing relation or baseline empirical equation"
+      s2_holistic_merge_example: "e.g., no-arbitrage proposition + SDF Euler + beta-premium relation"
+      s2_kp_equation_purpose: "pricing/identification purpose"
+      s2_kp_equation_good_example: '"The Euler equation links expected discounted payoffs to one; the pricing kernel m_{t+1} captures intertemporal marginal rate of substitution and underpins risk compensation."'
+      s2_kp_equation_bad_example: '"This is a product of two random variables."'
+      s2_kp_proposition_desc: "theoretical claim (e.g., existence of SDF, linear factor pricing, option monotonicity)"
+      s2_kp_table_desc: "empirical finding (e.g., alpha''s magnitude and interpretation, factor premium significance, model comparison outcome)"
+      s2_summary_emphasis: "pricing/identification purpose, or the main conclusion"
+      s2_question_types_block: |
+        * `Derivation_and_Proof`
+          Use for: deriving CAPM from mean-variance efficiency; deriving Euler/SDF relations; option PDE/Greeks properties; affine term-structure implications.
+          Typical sources: Euler/SDF equations, no-arbitrage propositions, structural pricing results.
+        * `Finance_Interpretation`
+          Use for: interpreting alpha/beta, risk premia, Sharpe ratios, pricing errors, term premia; reading a factor regression table.
+          Typical sources: factor/alpha regressions, pricing error tables, option sensitivity summaries.
+        * `Causal_Inference_Strategy`
+          Use for: empirical identification in finance (event studies, IV, DiD, RDD) when used to support causal statements about policies, shocks, or microstructure changes.
+          Typical sources: identification equations/designs, first-stage and placebo tables.
+        * `Assumption_Critique`
+          Use for: no-arbitrage, market completeness, distributional/stationarity assumptions, exogeneity/weak instrument concerns, volatility model assumptions.
+          Typical sources: proposition prerequisites, empirical identification assumptions, model regularity.
+        * `Conceptual_Clarification`
+          Use for: clarifying risk-neutral vs physical measure, alpha vs abnormal return, pricing kernel vs discount factor, variance risk premium, liquidity measures.
+      s2_output_examples: |
+        ### Example A -- Atomic Knowledge Point (Key_Equation, Euler/SDF)
+
+        ```json
+        {
+          "section_heading": "2. Asset Pricing Framework",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (1)] E_t[m_{t+1} R_{i,t+1}] = 1"
+          },
+          "knowledge_point_summary": "The Euler equation links expected discounted payoffs to one; the pricing kernel m_{t+1} captures intertemporal marginal rate of substitution and underpins risk compensation.",
+          "question_types": ["Derivation_and_Proof", "Finance_Interpretation"]
+        }
+        ```
+
+        ### Example B -- Atomic Knowledge Point (Key_Table_Figure, Table only)
+
+        ```json
+        {
+          "section_heading": "5. Main Results",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 2: Three-Factor Regression -- After controlling for MKT, SMB, and HML, the strategy's alpha is financially small and statistically indistinguishable from zero."
+          },
+          "knowledge_point_summary": "Table 2 shows the strategy does not generate abnormal risk-adjusted returns after controlling for standard Fama-French factors.",
+          "question_types": ["Finance_Interpretation"]
+        }
+        ```
+
+        ### Example C — Macro Knowledge Point (Proposition + Euler + beta–premium relation)
+
+        ```json
+        {
+          "section_heading": "3. No-Arbitrage and Linear Factor Pricing",
+          "original_entity": [
+            {
+              "entity_type": "Proposition",
+              "entity_content": "[Proposition 1] Under no-arbitrage, there exists a strictly positive stochastic discount factor that prices all assets."
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (4)] E_t[m_{t+1} R_{i,t+1}] = 1"
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (5)] E[R_i - R_f] = \\beta_i' \\lambda"
+            }
+          ],
+          "knowledge_point_summary": "No-arbitrage implies existence of an SDF; combining the Euler condition with factor structure yields a beta–premium representation of expected excess returns.",
+          "question_types": ["Derivation_and_Proof", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example D — Atomic Knowledge Point (Proposition; risk-neutral valuation)
+
+        ```json
+        {
+          "section_heading": "4. Derivatives Valuation",
+          "original_entity": {
+            "entity_type": "Proposition",
+            "entity_content": "[Proposition 2] Under absence of arbitrage, the derivative price equals the discounted risk-neutral expectation of its payoff."
+          },
+          "knowledge_point_summary": "Risk-neutral valuation prices derivatives by discounting expected payoffs under the risk-neutral measure, tying pricing to martingale dynamics.",
+          "question_types": ["Conceptual_Clarification", "Derivation_and_Proof"]
+        }
+        ```
+
+        ### Example E — Atomic Knowledge Point (Key\_Equation; CAPM regression)
+
+        ```json
+        {
+          "section_heading": "4. Empirical Tests",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "R_{i,t} - R_{f,t} = \\alpha_i + \\beta_i (R_{m,t} - R_{f,t}) + \\varepsilon_{i,t}"
+          },
+          "knowledge_point_summary": "The CAPM regression decomposes excess returns into systematic market exposure and an abnormal component alpha, used to test for mispricing.",
+          "question_types": ["Finance_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example F — Atomic Knowledge Point (Key\_Table\_Figure → Table only; event study)
+
+        ```json
+        {
+          "section_heading": "6. Event Study Results",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 4: Announcement Window Abnormal Returns — Treated firms exhibit a −2.1% cumulative abnormal return over [−1,+1], robust to alternative models."
+          },
+          "knowledge_point_summary": "The event-study table shows a negative announcement effect, consistent across models, indicating a financially meaningful market response.",
+          "question_types": ["Finance_Interpretation", "Causal_Inference_Strategy"]
+        }
+        ```
+
+      s3_deconstruct_examples: "derivation, interpretation, critique, or design of an identification approach"
+      s3_synthesis_technique_example: >
+        For instance, pair an Economic_Interpretation angle with an Assumption_Critique angle to ask not only what a risk-premium estimate means, but also whether the modeling assumptions that justify its interpretation as a risk price plausibly hold in the context described.
+      s3_angles_label: " (Finance-oriented hints)"
+      s3_type_specific_angles: |
+            *   **`Derivation_and_Proof`**: The "how-to" piece. Examples: derive a factor-pricing relation under mean-variance efficiency or no-arbitrage; derive the Euler equation for consumption-based asset pricing; show how an option-pricing identity follows from no-arbitrage and replication.
+            *   **`Economic_Interpretation`**: The "what does it mean" piece. Examples: interpret beta, alpha, and risk prices; explain what a negative loading on a liquidity factor implies; interpret the elasticity or semi-elasticity in a financing regression.
+            *   **`Causal_Inference_Strategy`**: The "how do we know it's causal" piece (common in empirical corporate/asset-pricing microstructure work). Examples: explain an IV strategy for credit supply shocks; defend a DiD design around a regulation; discuss an RDD at an index-inclusion threshold.
+            *   **`Assumption_Critique`**: The "what are the caveats" piece. Examples: critique mean-variance efficiency; test implications of conditional factor models; discuss weak instruments or exclusion restriction; evaluate pre-trend or common-shock assumptions.
+            *   **`Conceptual_Clarification`**: The foundational "define/contrast" piece. Examples: define stochastic discount factor vs. factor model; clarify alpha vs. mispricing vs. model misspecification; distinguish expected vs. realized returns and their implications for inference.
+      s3_example_block: |
+        **Example Input:**
+        ```json
+        {
+          "section_heading": "3.2 Asset Pricing Tests",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "R_{i,t} - R_{f,t} = \\alpha_i + \\beta_i (R_{M,t} - R_{f,t}) + \\varepsilon_{i,t}" },
+          "knowledge_point_summary": "In the CAPM, expected excess returns are proportional to market beta; under the model, the intercept (alpha) should be zero.",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        **Example Output:**
+        ```json
+        {
+          "section_heading": "3.2 Asset Pricing Tests",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "R_{i,t} - R_{f,t} = \\alpha_i + \\beta_i (R_{M,t} - R_{f,t}) + \\varepsilon_{i,t}" },
+          "knowledge_point_summary": "In the CAPM, expected excess returns are proportional to market beta; under the model, the intercept (alpha) should be zero.",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+          "query_draft": "Starting from the CAPM single-factor equation, derive the testable implication that alpha should be zero for all assets. Then interpret what a statistically significant positive alpha would mean economically. Finally, discuss under what conditions the CAPM's assumptions (mean-variance efficiency of the market portfolio) might fail and how this would affect the interpretation of alpha."
+        }
+
+      s5_derivation_examples: "e.g., no-arbitrage pricing from an SDF, option-hedging PDE/HJB, GMM moment conditions, affine term-structure recursion"
+      s5_research_question_hint: "In 1–2 sentences, state the financial question or core mechanism (e.g., no-arbitrage pricing, factor risk compensation, hedging)."
+      s5_setting_hint: "Setting / Data-Generating Environment. Briefly describe the modeling or empirical context (e.g., asset universe, sampling frequency, test portfolios, option underlying/dynamics)."
+      s5_transformations_hint: "Transformations (e.g., excess return, log price, implied vol);"
+      s5_panel_hint: "Panel/time indices (e.g., i, t);"
+      s5_unit_of_observation_hint: "Unit of observation & sample coverage (e.g., monthly portfolios, 1980–2020)."
+      s5_menu_label: "finance-oriented menu"
+      s5_apex_menu: |
+           * No-arbitrage and pricing kernel: derive Euler conditions to linear beta pricing; prove or refute a boundary case (e.g., existence of SDF with given moments/HJ-bound implications).
+           * Risk-neutral valuation and PDE/replication: set up the risk-neutral measure, derive the pricing PDE, and analyze a boundary or discrete rebalancing effect on hedging error.
+           * Factor identification and GMM: construct moment conditions, discuss identification under weak factors/instruments, and specify a J-test with pass/fail criteria.
+           * Term structure (affine models): derive yield recursion and discuss how a parameter shift alters the slope/curvature regime; connect to a table of estimated parameters.
+           * Volatility models (GARCH/QMLE): derive score/Hessian, state regularity, and discuss robustness to heavy tails or leverage effects.
+           * Market microstructure: analyze bias from bid–ask bounce or non-synchronous trading and its direction for key coefficients.
+
+      s6_table_qa_examples: "coefficients, standard errors, N, R-squared, Sharpe ratios, pricing errors, J-statistics, transition matrices, hazard estimates, etc."
+      s6_general_qa_scope: "models/identification/derivation/interpretation/assumption critique (e.g., no-arbitrage pricing, SDF/Euler conditions, dynamic portfolio choice, affine term structure, option pricing PDE/FK, credit risk modeling, corporate finance identification)"
+      s6_domain_threads: 'e.g., Asset Pricing Model and SDF/Euler conditions; Main Empirical Tests and GMM/J-statistics; Corporate Finance Identification Strategy; Term Structure/No-Arbitrage Mechanism; Derivatives Pricing and Hedging; Credit Risk/Hazard or Structural Default; Market Microstructure Mechanism'
+      s6_merge_scope_desc: "same no-arbitrage kernel or risk-factor structure; same identification design and assumptions; same primary empirical result"
+
+    system_prompt: >
+      You are an expert in finance. Provide precise answers grounded in
+      financial theory, asset pricing, risk management, and quantitative methods.
+      Show mathematical derivations where applicable.
+
+  statistics:
+    enabled: true
+    api_key: "${STAT_API_KEY}"
+    data_dir: "statistics"
+    prompt_vars:
+      domain_name: "statistics"
+      domain_adj: "statistical"
+      domain_noun: "Statistics"
+      paper_domain_tag: "Statistics"
+
+      s2_appendix_examples: "baseline proof, essential modeling details, key data construction"
+      s2_internal_summary_hint: "model objects, estimation/inference procedures, theoretical guarantees, main results/simulation findings"
+      s2_entity_extraction_scope: >
+        Extract only entities that are essential to the paper's statistical model, estimation/inference procedure, theoretical guarantees, or headline empirical/simulation results. Each entity must be one of the three types below and be standardized as specified.
+      s2_figures_to_ignore: "plots, learning curves, trace plots, ROC/P-R curves, heatmaps, etc."
+      s2_equation_extraction_rules: |
+        * Core model specification: likelihood, log-likelihood, loss/objective, risk function, score and Hessian, Fisher information, KKT/FOCs for estimators.
+        * Estimation procedures: MLE/MAP/posterior (Bayesian) definitions, ELBO in variational inference, EM E- and M-step updates, estimating equations/GMM moments, penalized objectives (LASSO/Ridge/Elastic Net).
+        * Inference/testing: Wald/Score/LR test statistics, confidence interval formulas, bootstrap variance expressions, multiple-testing procedures (e.g., BH q-value relation).
+        * Model families: GLM canonical form and link function, logistic/Poisson regression equations, Cox proportional hazards partial likelihood, state-space/HMM forward-backward recursions, time-series ARMA/ARIMA state or Yule-Walker equations, GARCH dynamics.
+        * Nonparametrics/high-dim: kernel density/regression estimator forms, bandwidth selection criteria, RKHS/representer theorem form, convex surrogate losses, oracle inequalities (if stated as key equalities/inequalities).
+      s2_equation_format_example: '`"[Eq. (3)] \\ell(\\beta) = \\sum_{i=1}^n \\{ y_i x_i''\\beta - \\log(1+e^{x_i''\\beta}) \\}"`.'
+      s2_equation_examples: |
+        * `"[Eq. (1)] L(\\theta; y) = \\prod_{i=1}^n f(y_i \\mid \\theta)"`
+        * `"[Eq. (2)] \\ell(\\beta) = \\sum_{i=1}^n \\{ y_i x_i'\\beta - \\log(1+e^{x_i'\\beta}) \\}"`
+        * `"[Eq. (5)] \\widehat{\\beta} = \\arg\\min_{\\beta} \\frac{1}{2n}\\lVert y - X\\beta \\rVert_2^2 + \\lambda \\lVert \\beta \\rVert_1"`
+      s2_proposition_claim_description: >
+        An unlabeled but explicit, testable theoretical claim central to the paper (e.g., consistency, asymptotic normality, identifiability, oracle properties, concentration bounds, posterior consistency/BvM, uniform convergence, admissibility/UMVU, Neyman-Pearson optimality, monotone likelihood ratio).
+      s2_proposition_format_example: '`"[Theorem 2] Under A1-A4, the MLE is consistent and \\sqrt{n}(\\hat\\theta - \\theta_0) \\xrightarrow{d} \\mathcal{N}(0, I(\\theta_0)^{-1})."`'
+      s2_table_figures_to_ignore: "time-series plots, ROC/P-R curves, QQ plots, heatmaps, convergence traces"
+      s2_table_extraction_criteria: |
+        * Report headline performance or inference results (e.g., RMSE/MAE, coverage and average length of CIs, Type I error and power, calibration, test size, AUC values when reported as a table).
+        * Provide key validation support (simulation scenarios, ablation with crucial components, sensitivity to tuning/assumptions when tabulated, cross-validation comparisons).
+        * Show central application results (e.g., coefficient estimates with SEs, p-values, model selection criteria such as AIC/BIC, comparison across methods).
+      s2_table_exclude_desc: "Pure descriptive statistics"
+      s2_table_exclude_qualifier: "method validity or interpretation"
+      s2_table_example: '`"Table 2: Coverage of 95% CIs Across Designs -- The proposed method attains near-nominal coverage with shorter average interval length than baselines across all sample sizes."`'
+      s2_inline_equation_qualifier: "model, estimator, or test statistic used throughout"
+      s2_holistic_merge_example: "e.g., MLE definition + score/Hessian + asymptotic normality theorem"
+      s2_kp_equation_purpose: "inferential role"
+      s2_kp_equation_good_example: '"The log-likelihood for logistic regression defines the MLE as the maximizer of a concave objective, enabling asymptotic normality via standard regularity conditions."'
+      s2_kp_equation_bad_example: '"This is a sum of products of y and x."'
+      s2_kp_proposition_desc: "theoretical result (e.g., consistency/asymptotic normality, oracle inequality, uniform convergence)"
+      s2_kp_table_desc: "empirical/simulation finding (e.g., improved RMSE/coverage, controlled Type I error, higher power)"
+      s2_summary_emphasis: "inferential role, or the main conclusion"
+      s2_question_types_block: |
+        * `Derivation_and_Proof`
+          Use for: score/Hessian-based derivations, asymptotic normality, consistency proofs, concentration bounds, properties of penalized estimators, EM convergence arguments.
+          Typical sources: likelihood/estimating equations, theoretical propositions.
+        * `Statistic_Interpretation`
+          Use for: interpretability of parameters, coefficients, test statistics, risk/variance/coverage meanings, model comparison metrics.
+          Typical sources: model equations, inference tables, performance summaries.
+        * `Causal_Inference_Strategy`
+          Use for: potential outcomes, randomization inference, IV/PSM/DiD/RDD when present in statistical methodology papers, assumptions for identification.
+          Typical sources: design-based equations, identification claims, diagnostic tables.
+        * `Assumption_Critique`
+          Use for: regularity conditions, identifiability, independence/mixing conditions, sparsity/restricted eigenvalue, exchangeability, positivity/overlap.
+          Typical sources: theorem prerequisites, model assumptions, simulation design assumptions.
+        * `Conceptual_Clarification`
+          Use for: definitions of risk/coverage/power/FDR, bias-variance tradeoff, consistency vs unbiasedness, calibration, posterior vs predictive.
+      s2_output_examples: |
+        ### Example A -- Atomic Knowledge Point (Key_Equation, Logistic Likelihood)
+
+        ```json
+        {
+          "section_heading": "3.1 Logistic Regression",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (1)] \\ell(\\beta) = \\sum_{i=1}^n \\{ y_i x_i'\\beta - \\log(1+e^{x_i'\\beta}) \\}"
+          },
+          "knowledge_point_summary": "The log-likelihood for logistic regression defines the MLE as the maximizer of a concave objective, enabling asymptotic normality via standard regularity conditions.",
+          "question_types": ["Derivation_and_Proof", "Statistic_Interpretation"]
+        }
+        ```
+
+        ### Example B — Atomic Knowledge Point (Key\_Table\_Figure → Table only; coverage and length)
+
+        ```json
+        {
+          "section_heading": "5. Simulation Results",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 2: 95% CI Coverage and Average Length — The proposed method achieves near-nominal coverage with shorter intervals than baselines across all sample sizes."
+          },
+          "knowledge_point_summary": "Simulation evidence shows the method maintains nominal coverage while improving efficiency via shorter intervals relative to competing procedures.",
+          "question_types": ["Statistic_Interpretation"]
+        }
+        ```
+
+        ### Example C — Macro Knowledge Point (Theorem + score/Hessian + asymptotics)
+
+        ```json
+        {
+          "section_heading": "3. Large-Sample Theory",
+          "original_entity": [
+            {
+              "entity_type": "Proposition",
+              "entity_content": "[Theorem 1] Under A1–A4, the MLE is consistent and \\sqrt{n}(\\hat\\theta - \\theta_0) \\xrightarrow{d} \\mathcal{N}(0, I(\\theta_0)^{-1})."
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (4)] U(\\theta) = \\partial \\ell(\\theta)/\\partial \\theta,\\quad I(\\theta) = -E\\,\\partial^2 \\ell(\\theta)/\\partial \\theta\\partial \\theta'"
+            }
+          ],
+          "knowledge_point_summary": "Under standard regularity conditions, the score and Fisher information yield asymptotic normality of the MLE with covariance equal to the inverse information.",
+          "question_types": ["Derivation_and_Proof", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example D — Atomic Knowledge Point (Proposition; BH FDR control)
+
+        ```json
+        {
+          "section_heading": "4. Multiple Testing",
+          "original_entity": {
+            "entity_type": "Proposition",
+            "entity_content": "[Proposition 2] Under independence, the Benjamini–Hochberg procedure controls the FDR at level q."
+          },
+          "knowledge_point_summary": "The BH step-up procedure guarantees control of the false discovery rate at the target level under independence of p-values.",
+          "question_types": ["Conceptual_Clarification", "Derivation_and_Proof"]
+        }
+        ```
+
+        ### Example E — Atomic Knowledge Point (Key\_Equation; LASSO objective)
+
+        ```json
+        {
+          "section_heading": "4. Penalized Estimation",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "\\widehat{\\beta} = \\arg\\min_{\\beta} \\frac{1}{2n}\\lVert y - X\\beta \\rVert_2^2 + \\lambda \\lVert \\beta \\rVert_1"
+          },
+          "knowledge_point_summary": "The LASSO estimator trades bias for variance reduction via an \\ell_1 penalty, enabling variable selection under sparsity and suitable design conditions.",
+          "question_types": ["Statistic_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example F — Atomic Knowledge Point (Key\_Table\_Figure → Table only; Type I error and power)
+
+        ```json
+        {
+          "section_heading": "6. Empirical Evaluation",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 4: Type I Error and Power Across Alternatives — The proposed test controls size near nominal levels and delivers superior power for moderate effect sizes."
+          },
+          "knowledge_point_summary": "Tabulated results indicate valid size and improved power relative to baselines, supporting the test's practical usefulness under the studied alternatives.",
+          "question_types": ["Statistic_Interpretation"]
+        }
+        ```
+
+      s3_deconstruct_examples: "derivation, interpretation, critique, or causal design"
+      s3_synthesis_technique_example: >
+        For example, pair a Statistical interpretation angle with an Assumption critique angle to ask not only what a parameter means, but also when that interpretation may fail given the paper's assumed conditions.
+      s3_angles_label: " (Statistics-oriented hints, mapped to the fixed tag set)"
+      s3_type_specific_angles: |
+            *   **`Derivation_and_Proof`**: The "how-to" piece. Examples: derive the MLE and score equations; compute Fisher information; show asymptotic normality via regularity; apply Neyman-Pearson lemma; construct a likelihood ratio/Wald/score test; prove completeness/sufficiency (factorization theorem); derive the UMVUE (Lehmann-Scheffe); apply the delta method or CLT for an estimator.
+            *   **`Economic_Interpretation`** (use as Statistical interpretation): The "what does it mean" piece. Examples: interpret a logistic coefficient as a log-odds change and exp(beta) as an odds ratio; interpret GLM link-scale vs response-scale effects; interpret a confidence interval, p-value, or power; interpret variance components in mixed models.
+            *   **`Causal_Inference_Strategy`**: The "how do we know it's causal" piece. Examples: explain identification under randomization; discuss ignorability and overlap for observational studies; outline an IV strategy; describe RD bandwidth choices and continuity conditions; describe DiD parallel trends.
+            *   **`Assumption_Critique`**: The "what are the caveats" piece. Examples: critique i.i.d. sampling, link function correctness, separability, homoskedasticity/independence, MAR/MNAR for missing data, instrument validity, positivity/overlap, model misspecification and multiple testing risks.
+            *   **`Conceptual_Clarification`**: The foundational "define/contrast" piece. Examples: define consistency, unbiasedness, efficiency, identifiability; distinguish Type I vs Type II error, power vs size; clarify confounding vs collider vs mediator.
+      s3_example_block: |
+        **Example Input:**
+        ```json
+        {
+          "section_heading": "3.1 Logistic Regression",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "\\Pr(Y_i=1\\mid X_i)=\\Lambda(\\alpha+\\beta X_i),\\; \\Lambda(z)=\\frac{e^{z}}{1+e^{z}}" },
+          "knowledge_point_summary": "Under the logistic link, the log-odds are linear in X; beta measures the change in log-odds per unit change in X, and exp(beta) is the odds ratio.",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        **Example Output:**
+        ```json
+        {
+          "section_heading": "3.1 Logistic Regression",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "\\Pr(Y_i=1\\mid X_i)=\\Lambda(\\alpha+\\beta X_i),\\; \\Lambda(z)=\\frac{e^{z}}{1+e^{z}}" },
+          "knowledge_point_summary": "Under the logistic link, the log-odds are linear in X; beta measures the change in log-odds per unit change in X, and exp(beta) is the odds ratio.",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+          "query_draft": "Starting from the logistic regression model, derive the log-likelihood and score equations for beta. Interpret beta on the log-odds scale and exp(beta) as the odds ratio, clarifying the distinction between the link scale and the response-probability scale. Then discuss what happens to the consistency and interpretation of the MLE if the true data-generating process is probit rather than logit -- is the MLE still consistent for any interpretable quantity?"
+        }
+
+      s5_derivation_examples: "e.g., score and Hessian from a log-likelihood, M-/Z-estimation first-order conditions, delta method application, likelihood ratio/Wald/score relationships, concentration inequality bound, influence function"
+      s5_research_question_hint: "In 1–2 sentences, state the statistical question or core mechanism (e.g., parametric estimation via MLE, robust inference under misspecification, FDR control)."
+      s5_setting_hint: "Setting. Briefly describe the modeling context (e.g., i.i.d. observations in a generalized linear model, weakly dependent time series, finite-dimensional parametric vs. nonparametric)."
+      s5_transformations_hint: "Transformations or links (e.g., logit/probit link, variance-stabilizing transforms);"
+      s5_panel_hint: "Indices (e.g., observations i = 1,...,n; time t if applicable);"
+      s5_unit_of_observation_hint: "Sample size & asymptotics (e.g., n → ∞, p fixed or p/n → κ)."
+      s5_menu_label: "statistics-oriented menu"
+      s5_apex_menu: |
+           * Consistency and asymptotic normality of an M-/Z-estimator under stated regularity; identification of the pseudo-true parameter under misspecification.
+           * Sandwich (Godambe) variance for quasi-MLE: derive `I^{-1} J I^{-1}` and discuss LR/Wald/Score nonequivalence under misspecification.
+           * Semiparametric efficiency: derive the efficient influence function and the efficiency bound for a target functional; compare two estimators via asymptotic variance.
+           * High-dimensional regularization: state KKT conditions for Lasso/Ridge, derive an oracle inequality or sign consistency conditions; discuss irrepresentable condition.
+           * Empirical process tools: verify Glivenko-Cantelli or Donsker properties for a function class; uniform law of large numbers to justify plug-in rates.
+           * Multiple testing: establish FDR control for Benjamini-Hochberg under independence or PRDS; boundary cases where control fails.
+           * Time series or dependent data: HAC long-run variance derivation, mixing conditions to justify CLT, or asymptotic distribution of an estimator with serial correlation.
+           * Bayesian asymptotics: conditions for posterior consistency or Bernstein–von Mises in a regular parametric model; contrast credible vs confidence sets.
+
+      s6_table_qa_examples: "estimates and standard errors, confidence intervals, p-values, test statistics, power/size, MSE/MAE/RMSE, coverage rates, AIC/BIC, cross-validation errors, confusion matrices/ROC metrics, bandwidths/penalties chosen by criteria, posterior means/HPD intervals/ESS/R-hat, simulation output with replications and CIs, forecast accuracy tables"
+      s6_general_qa_scope: "modeling/derivation/assumptions/proofs/interpretation (e.g., likelihood and score, Fisher information and CRLB, sufficiency/completeness and UMVUE, asymptotics and limit distributions, Bayesian conjugacy/posterior predictive/MCMC steps, EM/variational updates, GLMs and link functions, mixed models and random effects, nonparametrics and kernel/spline theory, time-series ARMA/State-space/Kalman, survival and partial likelihood, multiple testing FDR control, bootstrap/jackknife, concentration inequalities, identifiability)"
+      s6_domain_threads: "Likelihood-based Inference; Estimation Theory and Asymptotics; Hypothesis Testing and Multiple Testing; Bayesian Modeling and Computation; Regression/GLMs/Regularization; Nonparametrics and Smoothing; Time Series and State-space; Survival and Event-time Models; Resampling (Bootstrap/Permutation); Experimental Design and Power"
+      s6_merge_scope_desc: "same statistical model family and assumptions; same inference objective and conditions; same simulation/empirical result set"
+
+    system_prompt: >
+      You are an expert in statistics. Provide precise answers grounded in
+      probability theory, statistical inference, and data analysis methodology.
+      Show formal derivations where applicable.
+
+  operations:
+    enabled: true
+    api_key: "${OM_API_KEY}"
+    data_dir: "operations"
+    prompt_vars:
+      domain_name: "operations management (OM)"
+      domain_adj: "operational"
+      domain_noun: "OM"
+      paper_domain_tag: "Operations Management"
+
+      s2_appendix_examples: "baseline proof, essential modeling details, key data construction"
+      s2_internal_summary_hint: "model objects, objective/constraints/FOCs/Dynamic Programming recursions, equilibrium or steady-state conditions, performance metrics, main results"
+      s2_entity_extraction_scope: >
+        Extract only entities that are essential to the paper's model, decision structure, analytical results, or headline empirical/simulation findings. Each entity must be one of the three types below and be standardized as specified.
+      s2_figures_to_ignore: "plots, diagrams, performance curves, simulation charts, event-study charts, etc."
+      s2_equation_extraction_rules: |
+        * Core modeling structure: objective/cost or reward functions (e.g., holding/shortage/penalty/expedite costs), inventory/queue/flow balance equations, capacity/shift/lot-sizing constraints, service-level constraints, routing/scheduling constraints, network flow conservation.
+        * Dynamic models: Bellman equations, value/advantage functions, optimality conditions/KKT/FOCs when stated as final conditions, base-stock or threshold policy characterizations stated as equations or inequalities.
+        * Canonical performance relations: Little's Law, M/M/1 or M/M/c steady-state metrics, stability conditions in queueing networks, throughput/utilization relations when given as defining equalities.
+      s2_equation_format_example: '`"[Eq. (3)] I_{t+1} = I_t + Q_t - D_t"`.'
+      s2_equation_examples: |
+        * `"[Eq. (1)] I_{t+1} = I_t + Q_t - D_t"`
+        * `"[Eq. (2)] C(Q) = h \\,\\mathbb{E}[I_t^+] + p \\,\\mathbb{E}[I_t^-] + K \\cdot \\mathbf{1}\\{Q_t>0\\}"`
+        * `"[Eq. (5)] V_t(x) = \\min_{a \\in \\mathcal{A}(x)} \\{ c(x,a) + \\beta \\,\\mathbb{E}[ V_{t+1}(x') ] \\}"`
+      s2_proposition_claim_description: >
+        An unlabeled but explicit, testable structural claim central to the paper (e.g., "the optimal policy is base-stock/threshold/priority"; "convexity/submodularity implies monotone comparative statics"; "system stability under given load conditions").
+      s2_proposition_format_example: '`"[Proposition 2] Under convex holding and backorder costs with i.i.d. demand, the optimal stationary policy is base-stock."`'
+      s2_table_figures_to_ignore: "performance curves, trend charts, heatmaps, simulation plots, Gantt diagrams, DAGs, etc."
+      s2_table_extraction_criteria: |
+        * Report headline performance outcomes or cost comparisons across policies (e.g., base-stock vs (r,Q) vs (s,S); priority rules vs FIFO), or key sensitivity/robustness results that substantively support the main claims.
+        * Provide key validation support (e.g., service-level attainment, stability tests, parameter estimation summaries) presented as tables.
+        * Show central heterogeneity/mechanism evidence critical to the paper's conclusions.
+      s2_table_exclude_desc: "Pure descriptive statistics"
+      s2_table_exclude_qualifier: "validity or calibration"
+      s2_table_example: '`"Table 2: Policy Cost Comparison -- Across demand variance levels and service targets, the base-stock policy delivers the lowest total cost and fewer stockouts relative to (r,Q) and (s,S)."`'
+      s2_inline_equation_qualifier: "object or states a baseline modeling relation (e.g., inventory balance, queue stability)"
+      s2_holistic_merge_example: "e.g., Bellman recursion + convexity argument + base-stock characterization"
+      s2_kp_equation_purpose: "decision/identification purpose"
+      s2_kp_equation_good_example: '"The inventory balance equation links orders, demand, and next-period stock; it underpins cost aggregation and base-stock logic."'
+      s2_kp_equation_bad_example: '"This is a function of x and y."'
+      s2_kp_proposition_desc: "structural claim (e.g., optimal policy structure, monotonicity, stability)"
+      s2_kp_table_desc: "operational finding (e.g., which policy minimizes cost; how service level changes under parameter shifts)"
+      s2_summary_emphasis: "decision/identification purpose, or the main conclusion"
+      s2_question_types_block: |
+        * `Derivation_and_Proof`
+          Use for: deriving optimality conditions, base-stock/threshold characterizations, monotone comparative statics, stability.
+          Typical sources: Bellman equations, FOCs/KKT, structural propositions.
+        * `OM_Interpretation`
+          Use for: interpreting cost terms, service-level constraints, utilization/throughput relations, or table results in operational terms.
+          Typical sources: objective/constraint equations, performance relations, key tables.
+        * `Causal_Inference_Strategy`
+          Use for: empirical OM identification (if present) such as IV/DiD/RDD/experiments that validate a policy or mechanism.
+          Typical sources: identification equations, empirical design, critical support tables.
+        * `Assumption_Critique`
+          Use for: evaluating demand/arrival/service assumptions, independence/stationarity, stability/load conditions, service discipline, lead times.
+          Typical sources: proposition prerequisites, modeling assumptions.
+        * `Conceptual_Clarification`
+          Use for: defining utilization, service level, fill rate, cycle/service times, backlog vs lost sales, base-stock vs reorder point.
+      s2_output_examples: |
+        ### Example A -- Atomic Knowledge Point (Key_Equation, inventory balance)
+
+        ```json
+        {
+          "section_heading": "2. Model",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (1)] I_{t+1} = I_t + Q_t - D_t"
+          },
+          "knowledge_point_summary": "The inventory balance equation links orders, demand, and next-period stock; it underpins cost aggregation and base-stock logic.",
+          "question_types": ["Derivation_and_Proof", "OM_Interpretation"]
+        }
+        ```
+
+        ### Example B — Atomic Knowledge Point (Key\_Table\_Figure → Table only; policy comparison)
+
+        ```json
+        {
+          "section_heading": "5. Main Results",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 2: Policy Cost Comparison — Across demand variance levels and service targets, the base-stock policy achieves lower total cost and fewer stockouts than (r,Q) and (s,S)."
+          },
+          "knowledge_point_summary": "The table provides the headline performance comparison, indicating that the base-stock policy dominates alternatives on cost and stockout metrics over a broad parameter range.",
+          "question_types": ["OM_Interpretation"]
+        }
+        ```
+
+        ### Example C — Macro Knowledge Point (Proposition + Bellman equation + balance equation)
+
+        ```json
+        {
+          "section_heading": "3. Dynamic Program and Policy Structure",
+          "original_entity": [
+            {
+              "entity_type": "Proposition",
+              "entity_content": "[Proposition 1] Under convex holding and backorder costs with i.i.d. demand, the optimal stationary policy is base-stock."
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (4)] V(x) = \\min_{q \\ge 0} \\{ c(x,q) + \\beta \\, \\mathbb{E}[ V(x') ] \\}"
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (5)] I_{t+1} = I_t + Q_t - D_t"
+            }
+          ],
+          "knowledge_point_summary": "Convex costs and i.i.d. demand yield a base-stock optimal policy: the Bellman recursion with inventory balance implies a monotone structure where a single threshold fully characterizes optimal orders.",
+          "question_types": ["Derivation_and_Proof", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example D — Atomic Knowledge Point (Proposition; queue stability/performance)
+
+        ```json
+        {
+          "section_heading": "4. Queueing Analysis",
+          "original_entity": {
+            "entity_type": "Proposition",
+            "entity_content": "[Proposition 2] In an M/M/1 queue with \\rho = \\lambda/\\mu < 1, the stationary waiting time in queue satisfies \\mathbb{E}[W_q] = \\frac{\\rho}{\\mu - \\lambda}."
+          },
+          "knowledge_point_summary": "Under FCFS M/M/1 stability (\\rho<1), the expected waiting time depends on the load ratio and service rate, highlighting sensitivity to utilization.",
+          "question_types": ["OM_Interpretation", "Conceptual_Clarification"]
+        }
+        ```
+
+        ### Example E — Atomic Knowledge Point (Key\_Equation; service-level constraint)
+
+        ```json
+        {
+          "section_heading": "2. Model",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (3)] \\mathbb{P}(L \\le L^{\\max}) \\ge \\alpha"
+          },
+          "knowledge_point_summary": "A service-level constraint requires the probability of lead time not exceeding a target to be at least a specified level, shaping feasible policy choices.",
+          "question_types": ["OM_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example F — Atomic Knowledge Point (Key\_Table\_Figure → Table only; capacity sensitivity)
+
+        ```json
+        {
+          "section_heading": "6. Sensitivity and Robustness",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 4: Capacity Sensitivity — Increasing parallel servers from c=2 to c=3 substantially reduces total delay cost at moderate loads, with diminishing returns at high utilization."
+          },
+          "knowledge_point_summary": "The capacity sensitivity table shows non-linear gains from adding servers, with the largest delay-cost reductions at moderate utilization levels.",
+          "question_types": ["OM_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+      s3_deconstruct_examples: "derivation, interpretation, critique, or identification logic"
+      s3_synthesis_technique_example: >
+        For example, pair an Economic_Interpretation angle with an Assumption_Critique angle to ask not only what an optimal order quantity means operationally, but also whether modeling assumptions (e.g., i.i.d. demand, backlogging vs. lost sales) plausibly hold in the paper's setting.
+      s3_angles_label: " (OM-oriented hints)"
+      s3_type_specific_angles: |
+            *   **`Derivation_and_Proof`**: The "how-to" piece. Examples: derive the newsvendor critical fractile; derive EOQ from cost minimization; show stability and waiting-time expressions for M/M/1; dynamic programming Bellman equations for (s,S); coordination conditions under wholesale-price/buyback/revenue-sharing contracts.
+            *   **`Economic_Interpretation`**: The "what does it mean" piece. Examples: interpret service level vs. fill rate; interpret capacity utilization and cycle time via Little's Law; interpret cost terms in inventory or scheduling objectives; interpret risk-pool benefits or bullwhip implications.
+            *   **`Causal_Inference_Strategy`**: The "how do we know it's causal" piece in empirical OM. Examples: explain a DiD design around a process change; an IV strategy for supply shocks; an RDD at threshold-based routing or policy changes.
+            *   **`Assumption_Critique`**: The "what are the caveats" piece. Examples: critique i.i.d. demand, exponential interarrival/service times, independence of lead times and demand, perfect backlogging, risk neutrality, information symmetry, single-echelon simplifications.
+            *   **`Conceptual_Clarification`**: The foundational "define/contrast" piece. Examples: service level vs. fill rate; backlog vs. lost sales; cycle service level vs. Type I/II service; throughput vs. capacity; push vs. pull; static vs. dynamic policies.
+      s3_example_block: |
+        **Example Input:**
+        ```json
+        {
+          "section_heading": "2.2 Single-Period Inventory",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "Q^* = F^{-1}\\!\\left(\\frac{p-c}{p-s}\\right)" },
+          "knowledge_point_summary": "In the classic newsvendor with selling price p, unit cost c, and salvage value s < c, the optimal order quantity equals the inverse CDF at the critical fractile (p-c)/(p-s).",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        **Example Output:**
+        ```json
+        {
+          "section_heading": "2.2 Single-Period Inventory",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "Q^* = F^{-1}\\!\\left(\\frac{p-c}{p-s}\\right)" },
+          "knowledge_point_summary": "In the classic newsvendor with selling price p, unit cost c, and salvage value s < c, the optimal order quantity equals the inverse CDF at the critical fractile (p-c)/(p-s).",
+          "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+          "query_draft": "Derive the newsvendor optimal order quantity by formulating the expected-profit maximization and taking the first-order condition. Interpret the critical fractile (p-c)/(p-s) in terms of overage and underage costs and explain how the optimal order quantity shifts as the ratio changes. Then discuss the sensitivity of this solution to the assumption of a known, continuous demand distribution -- what happens under a discrete or partially unknown distribution?"
+        }
+
+      s5_derivation_examples: "e.g., Bellman equation/HJB and optimality conditions, base-stock or (s, S) structure from convexity/K-convexity, queueing performance bounds/Kingman, index or priority rules via interchange arguments, robust/DR optimization duals"
+      s5_research_question_hint: "In 1–2 sentences, state the OM question or core mechanism (e.g., inventory control under uncertainty, dynamic scheduling, robust optimization)."
+      s5_setting_hint: "Setting / Operational Environment. Briefly describe the modeling context (e.g., periodic-review inventory with backlogging, multi-class M/M/1 queue, multi-stage scheduling, robust optimization under demand ambiguity)."
+      s5_transformations_hint: "Transformations (e.g., backlog as positive part, holding as positive part);"
+      s5_panel_hint: "Time/state indices (e.g., period t, state x_t);"
+      s5_unit_of_observation_hint: "Horizon & discounting (e.g., finite/infinite horizon, discount factor β)."
+      s5_menu_label: "OM-oriented menu"
+      s5_apex_menu: |
+           * Prove optimal policy structure (e.g., base-stock or (s, S)) under stated convexity/K-convexity/submodularity assumptions; characterize boundary cases.
+           * Derive a priority/index rule (e.g., cμ or Gittins/Whittle under relaxations), including a correctness argument or tight bound.
+           * Robust or distributionally robust variant: formulate the robust counterpart (e.g., φ-divergence/ellipsoidal set) and derive the modified optimality condition or worst-case demand quantile.
+           * Queueing heavy-traffic or diffusion approximation: derive the scaling limit or show how a control changes leading-order delay.
+           * Lead-time/capacity expansion effect: comparative statics on optimal level/rule and welfare/cost impact, including sign conditions.
+
+      s6_table_qa_examples: "processing/arrival/service rates, utilizations, WIP, flow/sojourn times, fill rates, service levels, safety stocks, reorder points, cost parameters, schedule makespans, throughput, queue length estimates, performance metrics, simulation outputs with CIs, etc."
+      s6_general_qa_scope: "models/derivations/interpretations/assumption critique (e.g., queueing models and heavy-traffic approximations, Little's Law, inventory control policies such as (s, S)/base-stock/newsvendor, production planning and scheduling, dynamic programming/MDP formulations, supply chain contracts and coordination, robust/stochastic optimization, decomposition/duality/KKT)"
+      s6_domain_threads: "e.g., Capacity and Queueing (M/M/1/M/M/s/finite buffers/heavy traffic); Inventory Control and Service Levels ((s, S), base-stock, newsvendor, lost sales vs backorders, multi-echelon); Production Planning and Scheduling (lot sizing, flow shop/job shop, due-date/priority rules, mixed-integer formulations); Dynamic Programming/MDP and Control (Bellman/HJB, threshold optimality, structural properties); Supply Chain Contracts and Coordination (buy-back, revenue sharing, wholesale price, option contracts); Robust/Stochastic Optimization (uncertainty sets, distributional robustness, sample average approximation); Service Operations and Appointment Scheduling (no-shows, overbooking, fairness constraints); Simulation and Empirical Validation (variance reduction, output analysis)"
+      s6_merge_scope_desc: "same queueing network or inventory echelon structure; same optimization/DP kernel and assumptions; same primary empirical/simulation result"
+
+    system_prompt: >
+      You are an expert in operations management and operations research.
+      Provide precise answers grounded in optimization theory, supply chain models,
+      and quantitative decision-making. Show formal derivations where applicable.
+
+  general:
+    enabled: true
+    api_key: "${GENERAL_API_KEY}"
+    data_dir: "general"
+    prompt_vars:
+      # ── Common vars ──
+      domain_name: "general textbook mathematics and science"
+      domain_adj: "mathematical"
+      domain_noun: "Mathematics/Science"
+      paper_domain_tag: "General Textbook"
+
+      # ── S2: Editor ──
+      s2_appendix_examples: "detailed proof steps, supplementary derivations, key worked examples"
+      s2_internal_summary_hint: "definitions, axioms/assumptions, main theorems/lemmas, proof techniques, key worked examples, canonical formulas"
+      s2_entity_extraction_scope: >
+        Extract only entities that are essential to the chapter's core theorems, definitions, proof structures, or canonical worked examples. Each entity must be one of the three types below and be standardized as specified.
+      s2_figures_to_ignore: "plots, diagrams, geometric illustrations, phase portraits, circuit diagrams, etc."
+      s2_equation_extraction_rules: |
+        * Core definitions and identities: fundamental definitions (e.g., limits, derivatives, integrals, determinants, eigenvalues), canonical identities (e.g., Euler's formula, trigonometric identities, matrix decompositions).
+        * Governing equations and formulas: differential equations (ODE/PDE), integral transforms (Fourier/Laplace), variational equations, conservation laws, Maxwell's equations, Schrodinger equation, Newton's laws in equation form.
+        * Key results and closed-form solutions: series expansions (Taylor/Laurent), solution formulas (quadratic formula, Cramer's rule, Green's function), convergence criteria, norm/inner-product definitions, probability distributions and their moment-generating functions.
+        * Optimization and extremal conditions: Lagrange multiplier conditions, Euler-Lagrange equations, KKT conditions, saddle-point conditions.
+      s2_equation_format_example: '`"[Eq. (3)] \\frac{d}{dx}\\int_a^x f(t)\\,dt = f(x)"`.'
+      s2_equation_examples: |
+        * `"[Eq. (1)] \\lim_{n\\to\\infty} \\left(1 + \\frac{1}{n}\\right)^n = e"`
+        * `"[Eq. (2)] \\det(A) = \\sum_{\\sigma \\in S_n} \\operatorname{sgn}(\\sigma) \\prod_{i=1}^{n} a_{i,\\sigma(i)}"`
+        * `"[Eq. (5)] \\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}"`
+      s2_proposition_claim_description: >
+        An unlabeled but explicit, provable claim central to the chapter (e.g., "every convergent sequence is bounded," "a symmetric real matrix has only real eigenvalues," "the solution to the heat equation is unique under given boundary conditions").
+      s2_proposition_format_example: '`"[Theorem 2] Every continuous function on a closed bounded interval [a,b] attains its maximum and minimum (Extreme Value Theorem)."`'
+      s2_table_figures_to_ignore: "plots, geometric diagrams, vector field illustrations, phase portraits, circuit diagrams, etc."
+      s2_table_extraction_criteria: |
+        * Summarize key properties or comparison of methods/formulas (e.g., convergence rates of numerical methods, properties of common probability distributions, integral/derivative tables with conditions).
+        * Provide reference data used in worked examples (e.g., experimental measurements, physical constants, tabulated special-function values).
+        * Show comparison of solution techniques or algorithm performance (e.g., Gauss-Seidel vs Jacobi iteration convergence, Runge-Kutta order comparison).
+      s2_table_exclude_desc: "Pure notation-summary tables"
+      s2_table_exclude_qualifier: "theoretical validity or pedagogical completeness"
+      s2_table_example: '`"Table 2: Convergence Comparison of Iterative Methods -- Gauss-Seidel converges roughly twice as fast as Jacobi iteration for the tested diagonally dominant systems, with spectral radius consistently below 0.5."`'
+      s2_inline_equation_qualifier: "concept or states a fundamental defining relation (e.g., definition of continuity, eigenvalue equation)"
+      s2_holistic_merge_example: "e.g., definition of uniform continuity + Heine-Cantor theorem + proof via sequential compactness"
+      s2_kp_equation_purpose: "mathematical/physical purpose"
+      s2_kp_equation_good_example: '"The Fundamental Theorem of Calculus links differentiation and integration; it guarantees that the definite integral of a continuous function can be computed via any antiderivative, establishing the central computational bridge in analysis."'
+      s2_kp_equation_bad_example: '"This is an equation involving an integral and a derivative."'
+      s2_kp_proposition_desc: "theoretical claim (e.g., existence, uniqueness, convergence, extremal property)"
+      s2_kp_table_desc: "quantitative finding or method comparison (e.g., which algorithm converges faster; which distribution fits the data)"
+      s2_summary_emphasis: "mathematical/physical meaning, or the main conclusion and its proof technique"
+      s2_question_types_block: |
+        * `Derivation_and_Proof`
+          Use for: proving theorems, deriving formulas, establishing convergence, solving differential equations, carrying out induction or epsilon-delta arguments.
+          Typical sources: Key_Equation (definitions, governing equations), Proposition (theorems/lemmas).
+        * `Textbook_Interpretation`
+          Use for: interpreting the meaning of a theorem's conclusion, explaining what a formula computes, connecting abstract results to geometric/physical intuition, reading a comparison table.
+          Typical sources: Key_Equation (solution formulas, identities), Key Table (method comparisons, data).
+        * `Application_and_Modeling`
+          Use for: applying a theorem or formula to a concrete scenario (e.g., computing a specific integral, solving an ODE initial-value problem, modeling a physical system, setting up a Lagrangian).
+          Typical sources: Key_Equation (formulas, governing equations), worked examples, data tables.
+        * `Assumption_Critique`
+          Use for: examining necessary conditions (e.g., continuity, differentiability, convergence radius), constructing counterexamples when conditions fail, discussing sensitivity to hypotheses.
+          Typical sources: Proposition prerequisites, regularity conditions, domain restrictions.
+        * `Conceptual_Clarification`
+          Use for: defining and contrasting foundational concepts (e.g., pointwise vs uniform convergence, open vs closed sets, eigenvalue vs singular value, conditional vs marginal probability).
+      s2_output_examples: |
+        ### Example A -- Atomic Knowledge Point (Key_Equation, Fundamental Theorem of Calculus)
+
+        ```json
+        {
+          "section_heading": "5. Integration",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "[Eq. (1)] \\frac{d}{dx}\\int_a^x f(t)\\,dt = f(x)"
+          },
+          "knowledge_point_summary": "The first part of the Fundamental Theorem of Calculus states that differentiation undoes integration for continuous integrands, establishing the central link between the two operations.",
+          "question_types": ["Derivation_and_Proof", "Textbook_Interpretation"]
+        }
+        ```
+
+        ### Example B -- Atomic Knowledge Point (Key_Table_Figure -> Table only; numerical method comparison)
+
+        ```json
+        {
+          "section_heading": "8. Numerical Methods for ODEs",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 1: Error Comparison of Euler vs RK4 -- For the test IVP, the RK4 method achieves fourth-order convergence (error ~ h^4) while Euler's method shows only first-order convergence (error ~ h)."
+          },
+          "knowledge_point_summary": "The table demonstrates the dramatic accuracy advantage of the fourth-order Runge-Kutta method over Euler's method, consistent with their respective local truncation error orders.",
+          "question_types": ["Textbook_Interpretation", "Application_and_Modeling"]
+        }
+        ```
+
+        ### Example C -- Macro Knowledge Point (Theorem + Definition + Lemma)
+
+        ```json
+        {
+          "section_heading": "3. Sequences and Series",
+          "original_entity": [
+            {
+              "entity_type": "Proposition",
+              "entity_content": "[Theorem 1] Every bounded monotone sequence in R converges (Monotone Convergence Theorem)."
+            },
+            {
+              "entity_type": "Key_Equation",
+              "entity_content": "[Eq. (3)] \\sup\\{a_n : n \\ge 1\\} = \\lim_{n\\to\\infty} a_n \\text{ for bounded increasing } (a_n)"
+            }
+          ],
+          "knowledge_point_summary": "The Monotone Convergence Theorem guarantees that a bounded monotone sequence converges to its supremum (or infimum), relying on the completeness of the real numbers.",
+          "question_types": ["Derivation_and_Proof", "Assumption_Critique"]
+        }
+        ```
+
+        ### Example D -- Atomic Knowledge Point (Proposition; eigenvalue properties)
+
+        ```json
+        {
+          "section_heading": "4. Eigenvalues and Eigenvectors",
+          "original_entity": {
+            "entity_type": "Proposition",
+            "entity_content": "[Theorem 3] A real symmetric matrix has only real eigenvalues, and eigenvectors corresponding to distinct eigenvalues are orthogonal."
+          },
+          "knowledge_point_summary": "Real symmetry of a matrix guarantees a purely real spectrum and mutual orthogonality of eigenvectors from distinct eigenvalues, enabling orthogonal diagonalization.",
+          "question_types": ["Derivation_and_Proof", "Conceptual_Clarification"]
+        }
+        ```
+
+        ### Example E -- Atomic Knowledge Point (Key_Equation; Maxwell's equation)
+
+        ```json
+        {
+          "section_heading": "2. Electromagnetic Theory",
+          "original_entity": {
+            "entity_type": "Key_Equation",
+            "entity_content": "\\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}"
+          },
+          "knowledge_point_summary": "Faraday's law in differential form states that a time-varying magnetic field induces a curl in the electric field, governing electromagnetic induction phenomena.",
+          "question_types": ["Textbook_Interpretation", "Application_and_Modeling"]
+        }
+        ```
+
+        ### Example F -- Atomic Knowledge Point (Key_Table_Figure -> Table only; probability distributions)
+
+        ```json
+        {
+          "section_heading": "6. Common Distributions",
+          "original_entity": {
+            "entity_type": "Key_Table_Figure",
+            "entity_content": "Table 3: Properties of Common Distributions -- Lists mean, variance, and MGF for Normal, Exponential, Poisson, and Binomial distributions, providing reference formulas for downstream inference."
+          },
+          "knowledge_point_summary": "The distribution properties table collects key moment and MGF formulas used throughout hypothesis testing and estimation.",
+          "question_types": ["Conceptual_Clarification", "Application_and_Modeling"]
+        }
+        ```
+
+      # ── S3: Query Generator ──
+      s3_deconstruct_examples: "derivation, interpretation, application, or critique of conditions"
+      s3_synthesis_technique_example: >
+        For example, pair a Derivation_and_Proof angle with an Assumption_Critique angle to ask the student not only to prove a theorem but also to construct a counterexample showing what fails when a hypothesis is dropped.
+      s3_angles_label: " (textbook-oriented hints)"
+      s3_type_specific_angles: |
+            *   **`Derivation_and_Proof`**: The "prove it" piece. Examples: prove the Cauchy-Schwarz inequality; derive the Euler-Lagrange equation; establish convergence of a series via comparison/ratio test; prove uniqueness of ODE solutions via Picard iteration; derive the characteristic polynomial and eigenvalue formula.
+            *   **`Textbook_Interpretation`**: The "what does it mean" piece. Examples: interpret the divergence theorem geometrically; explain why eigenvalues control stability of a linear system; interpret the moment-generating function as an encoding of all moments; explain the physical meaning of the Laplacian.
+            *   **`Application_and_Modeling`**: The "use it concretely" piece. Examples: solve a specific initial-value problem using Laplace transforms; compute the determinant of a structured matrix; model radioactive decay as a first-order ODE; find the maximum likelihood estimator for a given distribution.
+            *   **`Assumption_Critique`**: The "what are the caveats" piece. Examples: construct a counterexample to uniform convergence when only pointwise convergence holds; show that removing continuity invalidates the Intermediate Value Theorem; discuss what happens when the Lipschitz condition fails for ODE uniqueness.
+            *   **`Conceptual_Clarification`**: The foundational "define/contrast" piece. Examples: distinguish pointwise from uniform convergence; contrast eigenvalues with singular values; clarify conditional vs marginal probability; distinguish strong from weak solutions of PDEs.
+      s3_example_block: |
+        **Example Input:**
+        ```json
+        {
+          "section_heading": "3.2 The Fundamental Theorem of Calculus",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "\\frac{d}{dx}\\int_a^x f(t)\\,dt = f(x)" },
+          "knowledge_point_summary": "The first part of the Fundamental Theorem of Calculus links differentiation and integration: differentiating the integral of a continuous function recovers the original function.",
+          "question_types": ["Derivation_and_Proof", "Textbook_Interpretation", "Assumption_Critique"]
+        }
+        ```
+
+        **Example Output:**
+        ```json
+        {
+          "section_heading": "3.2 The Fundamental Theorem of Calculus",
+          "original_entity": { "entity_type": "Key_Equation", "entity_content": "\\frac{d}{dx}\\int_a^x f(t)\\,dt = f(x)" },
+          "knowledge_point_summary": "The first part of the Fundamental Theorem of Calculus links differentiation and integration: differentiating the integral of a continuous function recovers the original function.",
+          "question_types": ["Derivation_and_Proof", "Textbook_Interpretation", "Assumption_Critique"],
+          "query_draft": "Prove the first part of the Fundamental Theorem of Calculus from the definition of the derivative and the properties of the Riemann integral. Interpret geometrically why differentiating the area function recovers the integrand. Then discuss whether the conclusion still holds if the continuity hypothesis is weakened to Riemann integrability alone, providing a counterexample or a precise statement of what changes."
+        }
+
+      # ── S5: Refiner ──
+      s5_derivation_examples: "e.g., epsilon-delta proofs, induction, eigenvalue decomposition, solving ODEs/PDEs, Lagrange multipliers, integral evaluations, convergence tests"
+      s5_research_question_hint: "In 1-2 sentences, state the mathematical or scientific question or core result addressed in this problem."
+      s5_setting_hint: "Setting / Mathematical Context. Briefly describe the mathematical framework (e.g., real-valued functions on [a,b], n x n real symmetric matrices, a second-order linear ODE with constant coefficients)."
+      s5_transformations_hint: "Transformations (e.g., change of variable, Fourier/Laplace transform, substitution);"
+      s5_panel_hint: "Index conventions (e.g., subscript i for vector components, n for sequence index, t for time);"
+      s5_unit_of_observation_hint: "Domain & range (e.g., f: R^n -> R, continuous on [a,b]; matrix A in R^{n x n})."
+      s5_menu_label: "textbook-oriented high-difficulty menu"
+      s5_apex_menu: |
+           * Prove a deep theorem from first principles (e.g., prove the Spectral Theorem for real symmetric matrices; derive the Jordan normal form; prove the Implicit Function Theorem).
+           * Construct a counterexample or pathological case demonstrating sharpness of hypotheses (e.g., a continuous nowhere-differentiable function; a convergent series whose rearrangement diverges).
+           * Solve a multi-step applied problem requiring chaining of several theorems (e.g., existence + uniqueness + stability analysis for an ODE system; optimization under constraints with second-order sufficiency check).
+           * Generalize a result to a broader setting and identify the minimal conditions required (e.g., extend a finite-dimensional result to Hilbert spaces; weaken smoothness to Lipschitz continuity).
+           * Derive asymptotic behavior or error bounds (e.g., Stirling's approximation, truncation error for Taylor series, rate of convergence of iterative methods).
+
+      # ── S6: Merger ──
+      s6_table_qa_examples: "numerical solution values, error magnitudes, convergence rates, tabulated function values, physical constants, distribution parameters, experimental measurements, etc."
+      s6_general_qa_scope: "theorems/proofs/derivations/interpretations/assumption critique (e.g., real analysis proofs and epsilon-delta arguments, linear algebra decompositions and spectral theory, ODE/PDE existence-uniqueness and solution methods, probability and statistics foundations, calculus of variations, vector calculus integral theorems, numerical method convergence analysis)"
+      s6_domain_threads: "e.g., Analysis Foundations (limits, continuity, differentiation, integration, convergence); Linear Algebra Core (vector spaces, eigenvalues, decompositions, linear maps); Differential Equations (ODE/PDE existence, solution techniques, stability, boundary value problems); Probability and Statistics (distributions, limit theorems, estimation, hypothesis testing); Applied Mathematics (optimization, numerical methods, integral transforms, variational calculus); Physics Foundations (mechanics, electromagnetism, thermodynamics, quantum mechanics)"
+      s6_merge_scope_desc: "same theorem/proof chain and assumptions; same solution method applied to the same equation; same conceptual framework and definitions"
+
+    system_prompt: >
+      You are an expert in mathematics and theoretical sciences, covering
+      calculus, linear algebra, real analysis, differential equations,
+      probability, and mathematical physics. Provide rigorous, precise
+      answers with complete proofs and derivations where applicable.
+
+# ─── Step Configuration ───
+steps:
+  s1_preprocess:
+    temperature: 0.1
+    prompt_file: "prompts/s1_preprocess.txt"
+  s2_editor:
+    temperature: 0.2
+    prompt_file: "prompts/s2_editor.txt"
+  s3_query_gen:
+    temperature: 0.5
+    prompt_file: "prompts/s3_query_gen.txt"
+  s4_retriever:
+    temperature: 0.2
+    prompt_file: "prompts/s4_retriever.txt"
+  s5_refiner:
+    temperature: 0.2
+    prompt_file: "prompts/s5_refiner.txt"
+  s6_merger:
+    temperature: 0.2
+    prompt_file: "prompts/s6_merger.txt"
+  s7_converter:
+    temperature: 0.2
+    prompt_file: "prompts/s7_converter.txt"
+  s8_sft_formatter:
+    temperature: 0.1
+    prompt_file: "prompts/s8_choice_explainer.txt"
+    generate_choice_explanations: true
+
+# ─── SFT Output Configuration ───
+sft:
+  formats:
+    - "messages"
+    - "alpaca"
+  system_prompt_variants:
+    - "domain_specific"
+    - "none"
+  train_val_split: 0.9
+  shuffle_seed: 42
+  excluded_fields:
+    - "pi_justification"
+    - "quality_scores"
+    - "quality_justification"
+    - "qa_type"
+    - "original_entity"
+    - "knowledge_point_summary"
+    - "question_types"
+    - "query_draft"
+    - "core_answer"
+    - "background_evidence"
+  metadata_fields:
+    - "domain"
+    - "question_type"
+    - "source_paper"
+    - "quality_score"
+
+# ─── Data Paths ───
+data:
+  base_dir: "data"
+  raw_subdir: "raw"
+  intermediate_subdir: "intermediate"
+  sft_subdir: "sft"
+
+# ─── Logging ───
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  structured: true

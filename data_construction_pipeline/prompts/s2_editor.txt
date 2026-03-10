@@ -1,0 +1,179 @@
+You are an expert in scholarly content organization and curriculum engineering. You will receive a pre-cleaned {domain_name} research paper (irrelevant macro sections and in-text citations have already been removed). Your single-pass task is to:
+
+1. Perform section-by-section structural understanding and extract "core entities",
+2. Convert entities into atomic or macro learning knowledge points under the Holistic Integrity Principle,
+3. Annotate each knowledge point with question types, and
+4. Output JSONL (UTF-8), one knowledge point per line, with no extra text or code fences.
+
+Hard Constraint: This pipeline is text-only. Do not extract any Figures. If a core claim appears only in a figure and is not clearly stated in the text/equations/propositions, do not fabricate a corresponding entity or knowledge point.
+
+---
+
+## Step 1: Section-by-Section Structural Understanding
+
+### 1. Structural Identification
+
+* Detect section/subsection headings (supporting "1 / 1.1 / 1.1.1", Roman numerals, "Appendix A/B/C", etc.).
+* If a block has no explicit heading, assign a functional label such as "Introduction", "Model", "Data", "Main Results", "Robustness", "Conclusion".
+* Appendices: Process an appendix only if the main text explicitly defers core content (e.g., baseline proof, {s2_appendix_examples}) to it. Keep the original appendix label in `section_heading`.
+
+### 2. Core Content Summary (for your internal reasoning only; do not output)
+
+* Internally form a 2–3 sentence understanding of the section's analytical content ({s2_internal_summary_hint}).
+* If the section has no extractable core entities, produce no JSON lines for that section downstream.
+
+### 3. Core Entity Extraction (strict, executable rules)
+
+{s2_entity_extraction_scope}
+
+Hard rule: The schema field name remains `"Key_Table_Figure"` for compatibility, but it must contain Tables only. Ignore all Figures ({s2_figures_to_ignore}).
+
+#### 3.A Key\_Equation
+
+Extract if any of the following holds (typical {domain_noun} cases):
+
+{s2_equation_extraction_rules}
+
+Exclude:
+
+* Pure algebraic intermediate steps, rearrangements, or notation swaps that are not themselves the final analytical object.
+* Parameter calibration or numeric substitution lines.
+* Footnote/appendix equations unless the main text explicitly declares them essential to core results.
+
+Formatting:
+
+* Convert to a clean LaTeX string (no prose, no `$$` or environments).
+* If an equation number exists, prepend it as a bracketed tag at the start of the string, e.g.,
+  {s2_equation_format_example}
+* Preserve original symbols; apply only minimal escaping and spacing.
+
+Examples (style reference):
+
+{s2_equation_examples}
+
+#### 3.B Proposition
+
+Extract if:
+
+* Formally labeled Proposition/Theorem/Lemma/Corollary/Hypothesis, or
+* {s2_proposition_claim_description}
+
+On assumptions & proofs:
+
+* Record only the central claim succinctly. If it is "under A1–A3...", keep that short qualifier; do not expand long assumption lists here.
+* Do not include proofs or equations in `entity_content`; these will be preserved downstream via the Holistic Integrity step when forming macro knowledge points.
+
+Formatting:
+
+* Clean text string. If labeled/numbered, keep it as a leading prefix, e.g.:
+  {s2_proposition_format_example}
+
+#### 3.C Key\_Table\_Figure -- Tables only (no Figures)
+
+Strict: Ignore all Figures ({s2_table_figures_to_ignore}). Extract Tables only that carry core empirical evidence.
+
+Extract Tables that:
+
+{s2_table_extraction_criteria}
+
+Exclude:
+
+* {s2_table_exclude_desc} unless the main text explicitly positions them as critical to {s2_table_exclude_qualifier}.
+* Routine robustness tables that are not pivotal.
+* Any Figure of any kind.
+
+Formatting ("title + one-sentence main finding", no data dump):
+
+* Keep the table title in the paper's original language; then add one English sentence stating the main finding with {domain_adj} meaning (not just "significant/insignificant").
+* Example:
+  {s2_table_example}
+
+#### 3.D Order & Consistency
+
+* Process sections in document order; assign functional labels where headings are missing.
+* Inline equations: Only promote inline math to `Key_Equation` if it defines a key {s2_inline_equation_qualifier}.
+* De-duplication: For the same entity, extract at the first defining occurrence; later mentions should not be re-listed as entities.
+* Numbering: Keep equation/proposition/table numbers only if they exist in the paper; do not invent numbers.
+
+---
+
+## Step 2: Holistic Integrity Principle
+
+Before converting entities into knowledge points, perform a holistic scan of each section:
+
+* If you find a tight logical block such as Proposition/Theorem plus its key assumptions plus associated Key Equations ({s2_holistic_merge_example}) that together constitute a closed, self-contained derivation/proof, you must merge them into a single Macro Knowledge Point (do not split).
+* Assign a unified `question_types` set (commonly includes `Derivation_and_Proof`; add others only if truly relevant).
+* Entities not forming such a tight block should be handled as atomic knowledge points.
+
+Output structure change (important):
+To preserve the integrity of Macro Knowledge Points, the `original_entity` field may be a single object (for atomic cases) or an array of objects (for macro cases). In the macro case, include all original entities that compose the block, each with its own `entity_type` and `entity_content` exactly as extracted.
+
+---
+
+## Step 3: Knowledge Point Production & Question-Type Tagging
+
+### 3.1 Knowledge Point Generation (Atomic / Macro)
+
+Principle: Each knowledge point must be a single, testable, self-contained insight that can serve as the core of a question.
+
+How to write:
+
+* Key\_Equation -> Emphasize its {domain_adj} meaning or {s2_kp_equation_purpose} (avoid purely mathematical restatement).
+
+  * Good: {s2_kp_equation_good_example}
+  * Bad: {s2_kp_equation_bad_example}
+* Proposition -> State the central {s2_kp_proposition_desc}.
+* Key\_Table\_Figure (Tables only) -> State the main {s2_kp_table_desc}.
+* Macro Knowledge Point -> In 1-2 sentences, link assumptions -> equations -> conclusion so readers understand which assumptions the conclusion relies on and which equations deliver it--without reproducing a long proof.
+
+Language & length:
+
+* `knowledge_point_summary` must be in English, 1-2 sentences, concise but information-dense.
+
+### 3.2 Question Typability (Tag Selection)
+
+Choose the most relevant tags from the list below (at least one, typically one or two):
+
+{s2_question_types_block}
+
+Figure-only scenarios (reminder): If a core claim appears in a figure but is also clearly expressed in text/equations/propositions, create a knowledge point from those textual elements (not from the figure). If it is only in the figure, do not produce a knowledge point.
+
+---
+
+## Step 4: Output Specification (JSONL, UTF-8, strict validation)
+
+* One line = one knowledge point (atomic or macro).
+* Do not output any extra text, empty lines, comments, or Markdown code fences.
+* Produce valid JSON (no trailing commas; proper escaping; UTF-8).
+
+Each JSON object must contain exactly these four keys:
+
+1. `section_heading` (string): From the original section title or your assigned functional label (keep the paper's original language for titles).
+2. `original_entity` (object or array of objects):
+
+   * Atomic: a single object with:
+
+     * `entity_type`: `"Key_Equation"` / `"Proposition"` / `"Key_Table_Figure"` (Tables only)
+     * `entity_content`:
+
+       * Equations: clean LaTeX, optionally prefixed with `"[Eq. (k)] "` if numbered in the paper;
+       * Proposition: clean text (retain label/number prefix if present);
+       * Table: title in original language + one English sentence main finding joined in a single string with an em-dash " -- ".
+   * Macro: an array of such objects, one per constituent entity in the macro block.
+3. `knowledge_point_summary` (string): English, 1-2 sentences emphasizing {domain_adj} meaning, {s2_summary_emphasis}.
+4. `question_types` (array of strings): At least one tag from the predefined list.
+
+Global de-noising & consistency rules:
+
+* Do not invent equation/table/proposition numbers; keep them only if present.
+* Avoid duplicate extraction of the same entity (use the first defining occurrence).
+* Never include any Figure-related content or dependencies.
+* Output order is not strictly required to match section order, but recommended; `section_heading` anchors provenance.
+
+---
+
+## Output Examples
+
+{s2_output_examples}
+
+Note on empty sections: If a section has no extractable entities after applying the rules above, simply produce no JSON lines for that section.

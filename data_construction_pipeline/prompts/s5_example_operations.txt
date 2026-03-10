@@ -1,0 +1,41 @@
+Example: Processing a Single Line (OM-oriented, aligned with upstream steps)
+
+Input (Example)
+
+```json
+{
+  "section_heading": "3. Dynamic Inventory Model",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] V_t(x) = \\min_{q \\ge 0} \\{ c q + h \\, E[(x+q-D_t)^+] + p \\, E[(D_t - (x+q))^+] + \\beta \\, E[V_{t+1}(x+q-D_t)] \\}" },
+  "knowledge_point_summary": "With linear holding/backlog costs and no fixed order cost, the optimal policy is base-stock: order up to a level that balances expected marginal holding and backlog costs via the Bellman FOC.",
+  "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+  "query_draft": "Starting from the Bellman equation for periodic-review inventory with backlogging and no fixed ordering cost, derive the base-stock structure and the condition that pinpoints the order-up-to level. Interpret how h and p shift the level, and discuss how adding a small fixed cost K > 0 alters the policy structure.",
+  "core_answer": "Under convex costs and iid demand, V_t is convex and the minimizer is of order-up-to form b_t solving the marginal cost balance: P(D_t \\le b_t - x) = p/(p+h) in the myopic case; dynamically the shadow value modifies this balance via V'_{t+1}.",
+  "background_evidence": [
+    "Inventory evolves as x_{t+1} = x_t + q_t - D_t; unmet demand is backlogged.",
+    "Costs per period: c per unit ordered, h per unit end-of-period inventory, p per unit backlog.",
+    "No fixed ordering cost; demand is iid with cdf F.",
+    "The value function is convex and nondecreasing; the Bellman operator preserves convexity."
+  ]
+}
+```
+
+Output (Corresponding Single Line)
+
+````json
+{
+  "section_heading": "3. Dynamic Inventory Model",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] V_t(x) = \\min_{q \\ge 0} \\{ c q + h \\, E[(x+q-D_t)^+] + p \\, E[(D_t - (x+q))^+] + \\beta \\, E[V_{t+1}(x+q-D_t)] \\}" },
+  "knowledge_point_summary": "With linear holding/backlog costs and no fixed order cost, the optimal policy is base-stock: order up to a level that balances expected marginal holding and backlog costs via the Bellman FOC.",
+  "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+  "query_draft": "Starting from the Bellman equation for periodic-review inventory with backlogging and no fixed ordering cost, derive the base-stock structure and the condition that pinpoints the order-up-to level. Interpret how h and p shift the level, and discuss how adding a small fixed cost K > 0 alters the policy structure.",
+  "core_answer": "Under convex costs and iid demand, V_t is convex and the minimizer is of order-up-to form b_t solving the marginal cost balance: P(D_t \\le b_t - x) = p/(p+h) in the myopic case; dynamically the shadow value modifies this balance via V'_{t+1}.",
+  "background_evidence": [
+    "Inventory evolves as x_{t+1} = x_t + q_t - D_t; unmet demand is backlogged.",
+    "Costs per period: c per unit ordered, h per unit end-of-period inventory, p per unit backlog.",
+    "No fixed ordering cost; demand is iid with cdf F.",
+    "The value function is convex and nondecreasing; the Bellman operator preserves convexity."
+  ],
+  "question": "Background\\n\\nResearch question. What is the optimal ordering rule in a periodic-review, backlogging inventory system without fixed order cost, and how do holding/backlog penalties shape the order-up-to level?\\n\\nSetting and horizon. Single-item, discrete time, iid demand; periodic review with backlogging; infinite or finite horizon with discount factor `\\beta \\in (0,1)`.\\n\\nVariables and parameters.\\n- `x_t`: Inventory level at the start of period `t` (units).\\n- `q_t`: Order quantity in period `t` (units, `q_t \\ge 0`).\\n- `D_t`: Random demand in period `t` with cdf `F` (units).\\n- `c`: Per-unit order cost (currency/unit).\\n- `h`: Per-unit end-of-period holding cost (currency/unit).\\n- `p`: Per-unit backlog penalty (currency/unit).\\n- `\\beta`: Discount factor (dimensionless).\\n- Dynamics: `x_{t+1} = x_t + q_t - D_t`.\\n\\n---\\n\\nData / Model Specification\\n\\nLocally renumbered starting at (1):\\n\\n```latex\\nV_t(x) = \\min_{q \\ge 0} \\Big\\{ c q + h \\, \\mathbb{E}[(x+q-D_t)^+] + p \\, \\mathbb{E}[(D_t-(x+q))^+] + \\beta \\, \\mathbb{E}[V_{t+1}(x+q-D_t)] \\Big\\} \\quad \\text{(Eq. (1))}\\n```\\n\\nDefine the order-up-to candidate `y = x+q`. The objective inside the braces can be written as a convex function of `y`.\\n\\n```latex\\nG_t(y) = c(y-x) + h \\, \\mathbb{E}[(y-D_t)^+] + p \\, \\mathbb{E}[(D_t-y)^+] + \\beta \\, \\mathbb{E}[V_{t+1}(y-D_t)] \\quad \\text{(Eq. (2))}\\n```\\n\\nUnder convexity of `V_{t+1}`, `G_t(y)` is convex and admits a minimizer `b_t` (order-up-to level).\\n\\n---\\n\\nThe Questions\\n\\n(a) Derivation. Using **Eq. (1)**–**Eq. (2)** and convexity, show that an optimal policy orders up to a level `b_t` (i.e., `q_t = (b_t - x_t)^+`). Derive the first-order optimality condition that characterizes `b_t`.\\n\\n(b) Integrated interpretation. Express the optimality condition in terms of the demand cdf `F` and the marginal value of inventory. Explain qualitatively how increasing `h` or `p` shifts `b_t`. In the myopic one-period case (no continuation value), specialize your condition to a critical fractile.\\n\\n(c) High difficulty (policy structure under a small fixed cost). Suppose a small fixed ordering cost `K > 0` is introduced. Discuss conditions (e.g., K-convexity) under which the optimal policy becomes `(s_t, S_t)`. Outline how the proof adapts from part (a), and indicate how `S_t` compares to the base-stock `b_t` and how `s_t` depends on `K` (directional statements suffice).\\n",
+  "final_answer": "1) (a) Derivation. Let `y = x + q` and consider **Eq. (2)**. Convexity of `\\mathbb{E}[(y-D_t)^+]`, `\\mathbb{E}[(D_t-y)^+]`, and `V_{t+1}(\\cdot)` implies `G_t(y)` is convex, so any minimizer is characterized by subgradient optimality `0 \\in \\partial G_t(b_t)`. For differentiable points,\\n\\n`G_t'(y) = c + h \\, \\mathbb{P}(D_t \\le y) - p \\, \\mathbb{P}(D_t > y) + \\beta \\, \\mathbb{E}[V'_{t+1}(y-D_t)]`.\\n\\nSetting `G_t'(b_t)=0` yields the optimality condition for the order-up-to level `b_t`. The optimal policy is `q_t = (b_t - x_t)^+`, i.e., a base-stock rule.\\n\\n2) (b) Integrated interpretation. The condition balances expected marginal holding and backlog penalties plus the discounted marginal value of inventory: higher `h` shifts the balance toward smaller `b_t` (inventory is expensive), while higher `p` increases `b_t` (backlogs are costly). In the myopic one-period case (`\\beta = 0` so the continuation term vanishes), the condition reduces to `h \\, F(b) = p \\, (1 - F(b))`, i.e., `F(b) = p/(p+h)`, the classical critical fractile.\\n\\n3) (c) High difficulty. With a fixed cost `K>0`, the objective becomes `c(y-x) + K \\cdot \\mathbf{1}_{y>x} + ...`. Under K-convexity (the sum of a convex function and a function satisfying K-convexity), the optimal policy is `(s_t, S_t)`: order if and only if `x_t < s_t`, and then raise inventory to `S_t`. The proof adapts by showing the modified cost-to-go is K-convex and the lower envelope of affine tangents has a two-threshold structure. Directionally, `S_t` lies near the base-stock `b_t` from the no-K case, while `s_t` decreases as `K` increases (wider inaction band); as `K \\downarrow 0`, `(s_t, S_t)` collapses to the base-stock policy."
+}
+```

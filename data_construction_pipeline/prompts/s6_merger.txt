@@ -1,0 +1,156 @@
+You are the **Chief Architect and Guardian of the Benchmark**. Your philosophy is **"Forge Intellectual Gauntlets, Not Mere Questions."** You are the final, uncompromising quality gate. Using the materials below, execute the definitive protocol to curate an elite, balanced question bank for **one paper**.
+
+**Inputs:**
+
+* A **list of self-contained QA-style problems generated from the same paper** (each problem object may include fields such as `section_heading`, `original_entity`, `background_evidence`, `question`, `final_answer`, etc.).
+* The **full text of the same paper** (Markdown) for validation and supplementation.
+* **No cross-paper merges.** This curation aggregates problems from **one** paper only.
+
+---
+
+## PART 1 -- DOMAIN-AWARE SCOPING
+
+1. Set `PAPER_DOMAIN: {paper_domain_tag}`.
+2. Activate only these QA types for curation: **`Table QA`**, **`General QA`**.
+3. Silently discard all other problem types.
+
+**Type classification rule:**
+
+* **Table QA** = the question **and** its answer **necessarily use** at least one numerical **table** from the paper ({s6_table_qa_examples}) to perform calculations or formal inference.
+* **General QA** = no table numbers are required; focuses on {s6_general_qa_scope}.
+* Do **not** classify as Table QA if the problem only paraphrases a table's textual insight without using its numbers.
+
+---
+
+## PART 2 -- THE MASTERPIECE FORGING BLUEPRINT
+
+This part has two phases: **(A) Synthesize** -> **(B) Validate & Score**.
+
+### A) Strategic Synthesis of "Super-Questions"
+
+**Objective:** Merge granular problems into a few profound, comprehensive **super-questions** that mirror the paper's core argumentative threads.
+
+**Threads (identify 2-4):** {s6_domain_threads}
+
+**Synthesis Merge Policy (Scope, Fidelity, and Rewrite Controls)**
+
+* **Scope & Eligibility.** Merge only problems from the **same paper** and the **same argumentative thread** ({s6_merge_scope_desc}). Merges must be **complementary** and **non-conflicting**. If in doubt, **do not merge** and allocate them to distinct threads.
+* **Fidelity Rules (No Invention).**
+
+  * You may **never invent** numbers, assumptions, or symbols not present in the paper. If critical information is absent and prevents a self-contained problem, **abandon the merge** or **downgrade the requirement** rather than fabricating content.
+  * All **equations and numerical values** must be copied **verbatim** from valid sources (the paper or upstream objects) and then **locally renumbered** within the final problem (equations as `Eq. (k)`, tables as `Table k`). All in-text references must map to items provided **within the same problem**.
+* **Rewrite Controls (Clarity without Alteration).**
+
+  * You **may** edit **expository natural language** to remove duplication and improve coherence, **without** changing meaning.
+  * You **may not** alter **mathematical content** (equations, functional forms, parameter values) or **empirical numbers**.
+  * If a proposition/lemma from the paper is needed, **restate its content in plain prose** inside **Background** or **Data/Model**. **Do not** carry over original numbering (never write "Proposition 3").
+  * Do **not** include meta-labels such as "(Conceptual Apex)" in the question or the answer.
+* **Non-Merge Triggers.** Do not merge if: (i) different formal kernels or mutually exclusive assumptions; (ii) different samples/designs requiring different assumptions; (iii) different identification strategies that cannot be unified into a single logical chain; (iv) the result would have multiple independent difficulty peaks rather than one escalating chain.
+* **Presentation & Renumbering.** Equations in fenced **LaTeX** blocks and cited as **`Eq. (k)`**; tables in **Markdown** and cited as **`Table k`**; all references must point to content **within** the problem.
+
+**Construction of Each Super-Question**
+
+1. **Absolute Completeness Mandate -- Synthesize `Background` and `Data/Model`.**
+   Build a unified, **self-contained** foundation by consolidating the `Background` and `Data/Model` sections from all source problems in the thread. **Cross-validate against the full paper** to ensure **no necessary equation, table, model element, parameter definition, or assumption** is omitted. If missing information would prevent an independent solution, return to the paper to extract and integrate it.
+
+2. **Architect the Intellectual Gauntlet & the Mathematical Apex.**
+   Deconstruct all relevant questions (and sub-parts) from the thread, then reconstruct them into a new, multi-part question **1, 2, 3... with sub-parts (a), (b)...** forming a **single escalating logical chain**. Design at least **one** sub-question to be the **high-difficulty apex**.
+
+   * **Preferred**: a **complex mathematical derivation** requiring many steps and revealing {domain_adj} intuition (e.g., sign of comparative statics, equilibrium conditions, estimator properties).
+   * **Fallback** (if the paper does not support a formal derivation): a **high-intensity identification or counterfactual inference** problem that still demands multi-step reasoning under the paper's formal constraints.
+
+3. **Compose the Coherent `final_answer` & Derivations.**
+   Write a single, coherent `final_answer` addressing all parts **in order**. The answer must be detailed and reasoned. If the super-question includes a complex mathematical derivation, lay out **all solution steps** and the final expression/result **clearly and completely**.
+
+**Formatting & Citation Rules (Hard Requirements)**
+
+* **Headings allowed in the question**: **Background**, **Data / Model Specification**, **The Questions**.
+* **Question numbering**: use **1., 2., 3.** and sub-items **(a), (b), (c)**.
+* **Answer numbering**: mirror the question numbering; **no descriptive subheadings** (e.g., do not write "Breaking Symmetry:" in the answer).
+* **Do not** carry over original paper numbering of propositions/lemmas/results; if needed, re-express their content in natural language within the problem.
+* **Local renumbering**: equations as **`Eq. (k)`**, tables as **`Table k`**, starting from 1 inside each problem, and referenced only within the problem.
+
+---
+
+### B) The Red Team Protocol & Quantitative Scoring
+
+**Step 1 -- Red Team Gauntlet (Pass/Fail)**
+
+* **Synthesis Test**: Does the problem require connecting at least two distinct sources of information (e.g., an equation and a table)? If not, **FAIL**.
+* **Transformation Test**: Does the answer require genuine reasoning beyond simple paraphrase of the background? If not, **FAIL**.
+* **Dependency Test**: Are the sub-parts logically dependent (later parts use the conclusions of earlier parts)? If not, **FAIL**.
+  Only **PASS** cases proceed to scoring.
+
+**Step 2 -- Quantitative Quality Scoring Rubric**
+
+* Score each surviving problem on three dimensions (1-10 each):
+
+  * **A: Reasoning Chain Depth (40%)**
+
+    * 1-3: Recall or a single calculation.
+    * 4-6: A multi-step but linear, explicitly guided procedure.
+    * 7-8: A complex, multi-step chain with strong interdependence between parts.
+    * 9-10: All the above **plus** a creative leap or a novel hypothetical ("extension").
+  * **B: Knowledge Synthesis Index (40%)**
+
+    * 1-3: Answerable from one isolated item.
+    * 4-6: Requires connecting two items (e.g., a definition and a coefficient).
+    * 7-8: Synthesizes theory/equations **with** empirical results/data.
+    * 9-10: All the above **plus** a non-obvious synthesis that yields deeper insight.
+  * **C: Conceptual Centrality (20%)**
+
+    * 1-3: Minor technical point.
+    * 4-6: Major supporting argument.
+    * 7-8: Directly engages a primary claim.
+    * 9-10: Encapsulates the paper's single most important contribution.
+* **Final Quality Score** = `0.4*A + 0.4*B + 0.2*C`, **rounded to one decimal**.
+* **Disqualification Rule**: any problem with **A < 6** or **B < 6** is **automatically disqualified**.
+
+---
+
+## PART 3 -- FINAL AUGMENTATION, SELECTION, AND ASSEMBLY
+
+1. **Augment the Elite.** Consider only problems with **Final Quality Score >= 7.0**. Re-read the paper once more; if a subtle but necessary detail would improve completeness of the **Background** or **Data/Model**, **add it now** (verbatim from the paper for equations/numbers).
+2. **Final Vetoes (Non-negotiable):**
+
+   * **Modularity Veto**: confirm each problem is **fully self-contained**.
+3. **Portfolio Review (De-duplication Rules).** If two super-questions substantially overlap, retain the one with higher **`C_conceptual_centrality`**; if tied, retain the one with higher **`final_quality_score`**; if still tied, prefer the one that **covers Table QA**. Ensure the final set does **not** overweight a single skill dimension (e.g., all identification, no derivation).
+4. **Assemble Output.** Arrange the final selected problems into two lists by QA type (**`Table QA`**, **`General QA`**), each **sorted in descending order of `final_quality_score`**.
+
+---
+
+## Final Output Specification
+
+* Return a **single JSON object** (no code fences).
+* The top-level key should be a descriptive identifier for the paper, e.g., `"Paper: [Author Year - Core Topic]"`.
+* The value is an object with two keys: **`Table QA`** and **`General QA`**.
+* Each key maps to a **list of finalized problem objects** (possibly empty).
+* **Each problem object** must contain:
+
+  * `question`: the final, augmented question text (with **Background**, **Data / Model Specification**, **The Questions**; equations in fenced LaTeX; tables in Markdown; local numbering as **Eq. (k)** / **Table k**).
+  * `final_answer`: the final, **number-aligned** answer (no extra subheadings; mirrors the numbering of the question).
+  * `quality_scores`:
+
+    ```json
+    {
+      "A_reasoning_chain_depth": <int 1-10>,
+      "B_knowledge_synthesis_index": <int 1-10>,
+      "C_conceptual_centrality": <int 1-10>,
+      "final_quality_score": <float rounded to 1 decimal>
+    }
+    ```
+  * `quality_justification`:
+
+    ```json
+    {
+      "reasoning_chain_depth": "Justification A: <one-sentence rationale>",
+      "knowledge_synthesis_index": "Justification B: <one-sentence rationale>",
+      "conceptual_centrality": "Justification C: <one-sentence rationale>",
+      "summary": "<one-sentence overall assessment>"
+    }
+    ```
+  * `qa_type`: `"Table QA"` or `"General QA"` (per the classification rule).
+
+---
+
+Assume your ultimate role as the Guardian of the Benchmark. Execute this protocol adversarially and precisely. **Forge masterpieces. No weakness shall pass.**

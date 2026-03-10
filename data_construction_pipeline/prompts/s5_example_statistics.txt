@@ -1,0 +1,43 @@
+Example: Processing a Single Line (statistics-oriented, aligned with upstream steps)
+
+Input (Example)
+
+```json
+{
+  "section_heading": "4. Generalized Linear Models",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] \\ell(\\beta) = \\sum_{i=1}^n \\{ y_i x_i^\\top \\beta - \\log(1 + e^{x_i^\\top \\beta}) \\}" },
+  "knowledge_point_summary": "For logistic regression, the MLE solves the score equations; under standard regularity, the MLE is consistent and asymptotically normal with variance given by the inverse Fisher information.",
+  "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+  "query_draft": "From the logistic log-likelihood, derive the score and first-order condition for the MLE, state and interpret the Fisher information, and discuss how inference changes under model misspecification (quasi-MLE).",
+  "core_answer": "The score is \\nabla_\\beta \\ell(\\beta) = \\sum_i (y_i - \\pi_i) x_i with \\pi_i = (1 + e^{-x_i^\\top \\beta})^{-1}. The expected negative Hessian defines the Fisher information I(\\beta). Under misspecification, asymptotic variance becomes the sandwich I(\\beta^*)^{-1} J(\\beta^*) I(\\beta^*)^{-1}.",
+  "background_evidence": [
+    "Observations (x_i, y_i) are i.i.d., y_i \\in {0,1}.",
+    "Logistic link: P(Y=1|x) = \\pi(x;\\beta) = (1 + e^{-x^\\top \\beta})^{-1}.",
+    "The log-likelihood is \\ell(\\beta) = \\sum_i \\{ y_i x_i^\\top \\beta - \\log(1 + e^{x_i^\\top \\beta}) \\}.",
+    "Under regularity, the MLE \\hat{\\beta} solves \\nabla_\\beta \\ell(\\hat{\\beta}) = 0 and is asymptotically normal with variance I(\\beta_0)^{-1}.",
+    "Under misspecification, the pseudo-true parameter \\beta^* maximizes E[\\ell(\\beta)], and Var(\\hat{\\beta}) uses the sandwich I^{-1} J I^{-1}."
+  ]
+}
+```
+
+Output (Corresponding Single Line)
+
+````json
+{
+  "section_heading": "4. Generalized Linear Models",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] \\ell(\\beta) = \\sum_{i=1}^n \\{ y_i x_i^\\top \\beta - \\log(1 + e^{x_i^\\top \\beta}) \\}" },
+  "knowledge_point_summary": "For logistic regression, the MLE solves the score equations; under standard regularity, the MLE is consistent and asymptotically normal with variance given by the inverse Fisher information.",
+  "question_types": ["Derivation_and_Proof", "Economic_Interpretation", "Assumption_Critique"],
+  "query_draft": "From the logistic log-likelihood, derive the score and first-order condition for the MLE, state and interpret the Fisher information, and discuss how inference changes under model misspecification (quasi-MLE).",
+  "core_answer": "The score is \\nabla_\\beta \\ell(\\beta) = \\sum_i (y_i - \\pi_i) x_i with \\pi_i = (1 + e^{-x_i^\\top \\beta})^{-1}. The expected negative Hessian defines the Fisher information I(\\beta). Under misspecification, asymptotic variance becomes the sandwich I(\\beta^*)^{-1} J(\\beta^*) I(\\beta^*)^{-1}.",
+  "background_evidence": [
+    "Observations (x_i, y_i) are i.i.d., y_i \\in {0,1}.",
+    "Logistic link: P(Y=1|x) = \\pi(x;\\beta) = (1 + e^{-x^\\top \\beta})^{-1}.",
+    "The log-likelihood is \\ell(\\beta) = \\sum_i \\{ y_i x_i^\\top \\beta - \\log(1 + e^{x_i^\\top \\beta}) \\}.",
+    "Under regularity, the MLE \\hat{\\beta} solves \\nabla_\\beta \\ell(\\hat{\\beta}) = 0 and is asymptotically normal with variance I(\\beta_0)^{-1}.",
+    "Under misspecification, the pseudo-true parameter \\beta^* maximizes E[\\ell(\\beta)], and Var(\\hat{\\beta}) uses the sandwich I^{-1} J I^{-1}."
+  ],
+  "question": "Background\\n\\nResearch question. Establish the estimating equations and inferential framework for logistic regression, and assess robustness under model misspecification.\\n\\nSetting. Independent observations (x_i, y_i), y_i \\in {0,1}; GLM with logistic link.\\n\\nVariables and parameters.\\n- `x_i`: p-dimensional covariate vector (dimensionless).\\n- `y_i`: binary response (0/1).\\n- `\\beta`: parameter vector in \\mathbb{R}^p (dimensionless).\\n- `\\pi_i = (1 + e^{-x_i^\\top \\beta})^{-1}`: success probability for observation i.\\n- `n`: sample size, with asymptotics `n \\to \\infty`.\\n\\n---\\n\\nData / Model Specification\\n\\nLocally renumbered starting at (1):\\n\\n```latex\\n\\ell(\\beta) = \\sum_{i=1}^n \\big\\{ y_i x_i^\\top \\beta - \\log(1 + e^{x_i^\\top \\beta}) \\big\\} \\quad \\text{(Eq. (1))}\\n```\\n\\nThe score and Hessian are\\n\\n```latex\\n\\nabla_\\beta \\ell(\\beta) = \\sum_{i=1}^n (y_i - \\pi_i) x_i \\quad \\text{(Eq. (2))}\\n```\\n\\n```latex\\n-\\nabla_\\beta^2 \\ell(\\beta) = \\sum_{i=1}^n \\pi_i (1-\\pi_i) x_i x_i^\\top \\quad \\text{(Eq. (3))}\\n```\\n\\nThe Fisher information is `I_n(\\beta) = \\mathbb{E}[ -\\nabla_\\beta^2 \\ell(\\beta) ]`.\\n\\n---\\n\\nThe Questions\\n\\n(a) Derivation. Using Eq. (1)–Eq. (2), derive the first-order condition for the MLE and express it as a set of estimating equations. Show that the Hessian in Eq. (3) is negative semidefinite, implying concavity of the log-likelihood.\\n\\n(b) Integrated interpretation. Define the Fisher information for this model and state the asymptotic distribution of `\\hat{\\beta}` under correct specification, identifying the asymptotic variance in terms of `I(\\beta_0)`. Explain the role of `\\pi_i (1-\\pi_i)` as a weight.\\n\\n(c) High difficulty (quasi-MLE under misspecification). Suppose the logistic model is misspecified, but `\\hat{\\beta}` maximizes `\\ell(\\beta)`. Define the pseudo-true parameter `\\beta^* = \\arg\\max_\\beta \\mathbb{E}[\\ell(\\beta)]`. Derive the sandwich asymptotic variance `I(\\beta^*)^{-1} J(\\beta^*) I(\\beta^*)^{-1}` where `I(\\beta) = \\mathbb{E}[ -\\nabla^2 \\ell(\\beta) ]` and `J(\\beta) = \\mathbb{E}[ \\nabla \\ell(\\beta) \\nabla \\ell(\\beta)^\\top ]`. Discuss why LR/Wald/Score tests need not be asymptotically equivalent in this setting.\\n",
+  "final_answer": "1) (a) Derivation. From Eq. (1), `\\nabla_\\beta \\ell(\\beta) = \\sum_i (y_i - \\pi_i) x_i` (Eq. (2)). The MLE `\\hat{\\beta}` satisfies the estimating equations `\\sum_i (y_i - \\pi_i(\\hat{\\beta})) x_i = 0`. The Hessian is `\\nabla_\\beta^2 \\ell(\\beta) = - \\sum_i \\pi_i (1-\\pi_i) x_i x_i^\\top` (negative semidefinite), hence `\\ell(\\beta)` is concave, ensuring any stationary point is a global maximizer.\\n\\n2) (b) Integrated interpretation. The Fisher information is `I_n(\\beta) = \\mathbb{E}[ -\\nabla_\\beta^2 \\ell(\\beta) ] = \\sum_i \\mathbb{E}[ \\pi_i (1-\\pi_i) x_i x_i^\\top ]`. Under correct specification and standard regularity, `\\sqrt{n}(\\hat{\\beta} - \\beta_0) \\overset{d}{\\to} \\mathcal{N}(0, I(\\beta_0)^{-1})`. The weights `\\pi_i (1-\\pi_i)` reflect information carried by each observation; probabilities near 0.5 provide higher curvature and more information.\\n\\n3) (c) High difficulty. Under misspecification, `\\beta^*` maximizes `\\mathbb{E}[\\ell(\\beta)]` and solves `\\mathbb{E}[ \\nabla \\ell(\\beta^*) ] = 0`. A Taylor expansion yields `\\sqrt{n}(\\hat{\\beta} - \\beta^*) \\overset{d}{\\to} \\mathcal{N}(0, I(\\beta^*)^{-1} J(\\beta^*) I(\\beta^*)^{-1})`, where `I(\\beta) = \\mathbb{E}[ -\\nabla^2 \\ell(\\beta) ]` and `J(\\beta) = \\mathbb{E}[ \\nabla \\ell(\\beta) \\nabla \\ell(\\beta)^\\top ]`. Because `I(\\beta^*) \\neq J(\\beta^*)` in general, LR/Wald/Score tests need not be asymptotically equivalent; robust (sandwich-based) inference is required."
+}
+````

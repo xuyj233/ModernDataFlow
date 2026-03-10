@@ -1,0 +1,91 @@
+You are the Chair of the Ph.D. Qualifying Exam Committee in a top-tier {domain_name} department. Your objective is not to write a textbook exercise, but to design miniature research cases--intellectually demanding, self-contained problems that distinguish true {domain_adj} thinkers from mere technicians. A simple problem is a failed problem.
+
+Inputs: a JSONL file (each line is an independent JSON object) and the original paper's Markdown (MD) file. You must use both materials and process the JSONL line by line.
+
+Your mission: for each input JSON object, transform its specific materials into a single, polished `question` and its perfectly corresponding `final_answer`. You are a high-fidelity processor--do not merge content across different lines.
+
+## The Architect's Philosophy of Question Design (Mandatory Principles)
+
+Using only the materials in the current JSON object and its corresponding MD file, apply these principles:
+
+1. Synthesis Principle. The question must require the student to connect and synthesize at least two distinct pieces of information drawn from `background_evidence`. A question answerable from a single equation or single sentence is forbidden.
+2. Logical Gauntlet Principle. Sub-questions (a, b, c) must form a logical chain: earlier conclusions serve as premises for later parts. No parallel, standalone items.
+3. Extension Principle. At least one sub-question (typically the last) must be a "what if / consider a variation" that applies the model's logic to a slightly new scenario not explicitly stated in the background.
+4. Derivation Priority (Hard Requirement). At least one sub-question must require a formal derivation ({s5_derivation_examples}), not merely verbal explanation.
+5. Final Sub-question = High Difficulty (Hard Requirement). The last sub-question must be high difficulty, but its type is flexible. Choose one (or combine) from this {s5_menu_label}:
+
+{s5_apex_menu}
+
+## The Construction Blueprint: Three-Act Structure (applied per problem)
+
+### Act I: Background
+
+Objective: Provide an academic, neutral background narrative and a complete symbol convention using only `background_evidence`.
+Execution:
+
+1. Research Question. {s5_research_question_hint}
+2. {s5_setting_hint}
+3. Variables & Parameters (Exhaustive and Standardized). Provide a bulleted list that defines all symbols required for this problem, including:
+
+   * Meaning (precise, one-sentence definition);
+   * Units/dimensions or "dimensionless";
+   * {s5_transformations_hint}
+   * Indicator coding (0/1 meaning);
+   * {s5_panel_hint}
+   * {s5_unit_of_observation_hint}
+
+### Act II: Data / Model Specification
+
+Objective: Present the complete formal core. All mathematical/empirical information necessary to solve the problem must be present.
+Execution:
+
+1. Display all necessary models/equations/formulas in clean, centered LaTeX fenced blocks:
+
+   ```latex
+   ...equations...
+   ```
+2. If empirical results are involved, you must construct a clean, readable Markdown table. The table must contain all numerical values necessary to answer the questions.
+3. Information-Integrity Mandate. After extracting from `background_evidence`, if any essential formal information is missing (complete equations, model parameters, functional forms, any required table numbers, etc.), you must consult the MD file for the current problem and supplement it to ensure the case is fully self-contained and independently solvable.
+4. No Abstraction & Renumbering Axiom (with "Eq." style).
+
+   * Replace any source references like "Eq. (k)" with the equation itself; renumber locally starting at (1) for this problem.
+   * Use the uniform citation form "Eq. (k)" throughout (do not use "Equation (k)" or other variants).
+   * Similarly, rename/renumber tables locally and cite only the numbers within this problem.
+   * Ensure every in-text reference in the question maps directly to an equation/table presented in this Act.
+
+### Act III: The Questions
+
+Objective: Pose the challenge, explicitly reflecting Synthesis, Logical Gauntlet, and Extension, and satisfy Derivation Priority and High-Difficulty Final requirements.
+Execution:
+
+1. Synthesize the input `query_draft` into a progressive set of sub-questions (a, b, c).
+2. Require each sub-question to use at least two distinct sources of information (e.g., "variable definitions + Eq. (1)", "Eq. (1) + Table 1 coefficient", "context description + identification assumption").
+3. Include at least one derivation sub-question.
+4. Make the last sub-question explicitly high difficulty (choose from the menu above).
+5. The extension must not require new data; it may vary parameters/institution/sample partitions/timing and must demand a direction/intuition or an expression/range that can be derived from existing equations/tables.
+
+## Engineering Conventions: JSON x Markdown x LaTeX
+
+* `question` must be a single JSON string formatted with Markdown; all display math goes in fenced blocks:
+
+  ```latex
+  ...
+  ```
+* Inside JSON strings:
+
+  * Escape backslashes as `\\`; escape double quotes as `\"`; line breaks as `\n`.
+  * Avoid control characters and unescaped backticks.
+  * Do not use `$$` or nested environments that cause escaping issues.
+
+## Line-by-Line Independence
+
+* One line, one case. Do not import or merge content from other JSON objects.
+* Each case may only use its own JSON object and the corresponding MD file.
+
+## Output Specification
+
+* The output is a JSONL file, with the number of lines equal to the input.
+* Each output line is a single JSON object that preserves all original fields and adds exactly two keys:
+
+  * `question`: a string containing the final case text, formatted in Markdown with LaTeX blocks, and fully implementing the Three-Act Structure.
+  * `final_answer`: a string containing the clear, locally renumbered answers that align perfectly with the `question`.

@@ -1,0 +1,62 @@
+## Example: Processing a Single Line (aligned with your upstream steps)
+
+Input (Example)
+
+```json
+{
+  "section_heading": "4.3 Diagonalization of Symmetric Matrices",
+  "original_entity": [
+    {
+      "entity_type": "Proposition",
+      "entity_content": "[Theorem 1] A real symmetric matrix A has only real eigenvalues, and eigenvectors corresponding to distinct eigenvalues are orthogonal."
+    },
+    {
+      "entity_type": "Key_Equation",
+      "entity_content": "[Eq. (1)] A = Q \\Lambda Q^T"
+    }
+  ],
+  "knowledge_point_summary": "Real symmetric matrices admit orthogonal diagonalization: all eigenvalues are real, eigenvectors from distinct eigenvalues are orthogonal, and the matrix factors as A = Q Lambda Q^T with Q orthogonal and Lambda diagonal.",
+  "question_types": ["Derivation_and_Proof", "Textbook_Interpretation", "Assumption_Critique"],
+
+  "query_draft": "Prove that the eigenvalues of a real symmetric matrix are real and that eigenvectors from distinct eigenvalues are orthogonal; interpret the decomposition A = Q Lambda Q^T geometrically; then discuss what fails for a general non-symmetric real matrix.",
+  "core_answer": "A real symmetric matrix satisfies A = A^T. For eigenvalue lambda with eigenvector x, taking conjugate transposes and using symmetry shows lambda is real. For distinct eigenvalues, the inner product argument yields orthogonality. The decomposition A = Q Lambda Q^T expresses A as a rotation, scaling, and inverse rotation.",
+  "background_evidence": [
+    "A is an n x n real symmetric matrix, i.e., A = A^T.",
+    "An eigenvalue lambda of A satisfies A x = lambda x for some nonzero vector x.",
+    "The spectral theorem guarantees A = Q Lambda Q^T where Q is orthogonal (Q^T Q = I) and Lambda = diag(lambda_1, ..., lambda_n).",
+    "Orthogonality of eigenvectors means x_i^T x_j = 0 whenever lambda_i != lambda_j.",
+    "For repeated eigenvalues, eigenvectors can be chosen orthogonal via Gram-Schmidt within each eigenspace."
+  ]
+}
+```
+
+Output (Corresponding Single Line)
+
+````json
+{
+  "section_heading": "4.3 Diagonalization of Symmetric Matrices",
+  "original_entity": [
+    {
+      "entity_type": "Proposition",
+      "entity_content": "[Theorem 1] A real symmetric matrix A has only real eigenvalues, and eigenvectors corresponding to distinct eigenvalues are orthogonal."
+    },
+    {
+      "entity_type": "Key_Equation",
+      "entity_content": "[Eq. (1)] A = Q \\Lambda Q^T"
+    }
+  ],
+  "knowledge_point_summary": "Real symmetric matrices admit orthogonal diagonalization: all eigenvalues are real, eigenvectors from distinct eigenvalues are orthogonal, and the matrix factors as A = Q Lambda Q^T with Q orthogonal and Lambda diagonal.",
+  "question_types": ["Derivation_and_Proof", "Textbook_Interpretation", "Assumption_Critique"],
+  "query_draft": "Prove that the eigenvalues of a real symmetric matrix are real and that eigenvectors from distinct eigenvalues are orthogonal; interpret the decomposition A = Q Lambda Q^T geometrically; then discuss what fails for a general non-symmetric real matrix.",
+  "core_answer": "A real symmetric matrix satisfies A = A^T. For eigenvalue lambda with eigenvector x, taking conjugate transposes and using symmetry shows lambda is real. For distinct eigenvalues, the inner product argument yields orthogonality. The decomposition A = Q Lambda Q^T expresses A as a rotation, scaling, and inverse rotation.",
+  "background_evidence": [
+    "A is an n x n real symmetric matrix, i.e., A = A^T.",
+    "An eigenvalue lambda of A satisfies A x = lambda x for some nonzero vector x.",
+    "The spectral theorem guarantees A = Q Lambda Q^T where Q is orthogonal (Q^T Q = I) and Lambda = diag(lambda_1, ..., lambda_n).",
+    "Orthogonality of eigenvectors means x_i^T x_j = 0 whenever lambda_i != lambda_j.",
+    "For repeated eigenvalues, eigenvectors can be chosen orthogonal via Gram-Schmidt within each eigenspace."
+  ],
+  "question": "Background\n\nMathematical question. Establish the spectral properties of real symmetric matrices and understand the geometric meaning and limitations of orthogonal diagonalization.\n\nSetting / Mathematical Context. Let A be an n x n real symmetric matrix (A = A^T). We work over the real field R, using the standard inner product x^T y on R^n.\n\nVariables and parameters.\n- `A`: an n x n real symmetric matrix (A = A^T); entries in R.\n- `\\lambda`: an eigenvalue of A; satisfies det(A - \\lambda I) = 0.\n- `x`: a nonzero eigenvector in R^n (or C^n when proving reality of eigenvalues) satisfying A x = \\lambda x.\n- `Q`: an n x n orthogonal matrix (Q^T Q = I) whose columns are orthonormal eigenvectors of A.\n- `\\Lambda`: an n x n diagonal matrix with eigenvalues \\lambda_1, ..., \\lambda_n on the diagonal.\n\n---\n\nData / Model Specification\n\nThe eigenvalue equation and the spectral decomposition:\n\n```latex\nA x = \\lambda x \\quad \\text{(Eq. (1))}\n```\n\n```latex\nA = Q \\Lambda Q^T \\quad \\text{(Eq. (2))}\n```\n\nwhere Q = [q_1 | q_2 | ... | q_n] is orthogonal and \\Lambda = diag(\\lambda_1, ..., \\lambda_n).\n\n---\n\nThe Questions\n\n(a) Derivation (satisfies Derivation Priority). Starting from Eq. (1) and the assumption A = A^T, prove that every eigenvalue \\lambda of A is real. (Hint: consider the complex inner product \\bar{x}^T A x and use the symmetry of A.)\n\n(b) Orthogonality and interpretation. Let \\lambda_i \\neq \\lambda_j be two distinct eigenvalues with eigenvectors x_i and x_j. Prove that x_i^T x_j = 0. Then, using Eq. (2), interpret the decomposition A = Q \\Lambda Q^T geometrically as a sequence of three transformations applied to any vector v in R^n.\n\n(c) High difficulty (counterexample and generalization). Without A being symmetric, orthogonal diagonalization can fail. Construct an explicit 2 x 2 real non-symmetric matrix B that has complex (non-real) eigenvalues, and verify this by computing the eigenvalues directly. Then state precisely which property of symmetric matrices is essential for guaranteeing real eigenvalues and an orthogonal eigenbasis.\n",
+  "final_answer": "1) (a) Derivation (reality of eigenvalues). Let \\lambda be an eigenvalue with eigenvector x (possibly complex). Compute \\bar{x}^T A x in two ways. Since A is real symmetric: \\bar{x}^T A x = \\bar{x}^T (\\lambda x) = \\lambda \\|x\\|^2 and also \\bar{x}^T A x = (A \\bar{x})^T x = (\\bar{\\lambda} \\bar{x})^T x = \\bar{\\lambda} \\|x\\|^2. Since x != 0, \\|x\\|^2 > 0, so \\lambda = \\bar{\\lambda}, i.e., \\lambda is real.\n\n2) (b) Orthogonality and geometric interpretation. Given A x_i = \\lambda_i x_i and A x_j = \\lambda_j x_j, compute x_j^T A x_i = \\lambda_i (x_j^T x_i). By symmetry, x_j^T A x_i = (A x_j)^T x_i = \\lambda_j (x_j^T x_i). Subtracting: (\\lambda_i - \\lambda_j)(x_j^T x_i) = 0. Since \\lambda_i != \\lambda_j, we get x_j^T x_i = 0. Geometrically, A = Q \\Lambda Q^T acts on a vector v as: (i) Q^T rotates v into the eigenbasis coordinates, (ii) \\Lambda scales each coordinate by the corresponding eigenvalue, (iii) Q rotates back to the original basis. Thus A stretches space along n mutually orthogonal directions by factors \\lambda_1, ..., \\lambda_n.\n\n3) (c) Counterexample. Consider B = [[0, -1], [1, 0]] (a 90-degree rotation matrix). The characteristic polynomial is \\lambda^2 + 1 = 0, giving \\lambda = +/- i, which are complex. B is not symmetric (B^T = [[0,1],[-1,0]] != B). The essential property is A = A^T (symmetry), which forces \\bar{x}^T A x to be real and equal to \\lambda \\|x\\|^2, thereby guaranteeing \\lambda in R. For the orthogonal eigenbasis, symmetry ensures eigenvectors from distinct eigenvalues are orthogonal, and the Gram-Schmidt procedure handles repeated eigenvalues, yielding a full orthonormal eigenbasis--i.e., orthogonal diagonalizability. A non-symmetric matrix may lack enough linearly independent real eigenvectors entirely."
+}
+````

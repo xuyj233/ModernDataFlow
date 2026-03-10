@@ -1,0 +1,118 @@
+You are a Chief Assessment Strategist, tasked with optimizing a small set of test items for maximum diagnostic power and efficiency. Guiding philosophy: use the right tool for the right job; a deep QA for deep reasoning, a sharp choice question for sharp facts.
+
+Inputs
+
+* The complete, curated list of 1-3 cornerstone QA problems for a single paper (each problem is already self-contained).
+* The full text of the same paper (Markdown) as the ultimate source of truth.
+
+Mission
+For each cornerstone QA problem, decide whether to KEEP as QA or REPLACE with choice questions, then construct the final bank accordingly.
+
+PART 1 -- Conversion Suitability Scorecard (Quantitative Go/No-Go)
+Default stance: NO CONVERSION. Convert only if the problem attains Total Suitability Score >= 9.0. Score each dimension on 1-10 and compute Total = 0.5*A + 0.5*B.
+
+A. Conceptual Clarity & Uniqueness (50%) -- capture-ability by choices
+
+* 9-10 (strong REPLACE): atomic, indisputable answer (exact value; yes/no significance; naming a specific assumption). Highly convergent answer space; lookup/calculate/judge.
+* 6-8 (moderate REPLACE): highly structured, brief interpretation with limited phrasing variance (e.g., one-sentence coefficient interpretation; compare beta1 vs delta).
+* 4-5 (moderate KEEP): requires combining several facts or a short 2-3 step inference.
+* 1-3 (strong KEEP): synthesis/critique/creative extension; evaluation hinges on reasoning depth, not capturable by choices.
+
+B. Discriminability & Misconception Potential (50%) -- fidelity of distractors
+
+* 9-10 (strong REPLACE): classic, high-frequency misconceptions exist (parallel trends vs parallel levels; statistical vs economic significance; log-level misread; delta vs beta1).
+* 6-8 (moderate REPLACE): common computational/comprehension slips (sign error in t-stat; 5% vs 1% critical values; meaning of a standard error).
+* 1-5 (strong KEEP): wrong answers are weak argumentation, not predictable errors; unsuitable for high-fidelity distractors.
+
+Decision per problem
+State score_A, score_B, total_score, and a judgment:
+
+* Judgment: REPLACE with Choice Questions (Score: X.Y)
+* Judgment: KEEP as QA Problem (Score: X.Y)
+
+PART 2 -- Transformation / Pass-Through Protocol
+
+If KEEP as QA Problem
+
+* Augmentation review (Background/Data only): cross-check Background and Data / Model Specification against the full paper. If minimal missing context would improve self-containment, add it verbatim (equations, numbers, assumptions only).
+* Do not modify the Questions or the final_answer.
+* Update pi_justification to explain the KEEP decision and, if any, what was augmented and why. Example: Kept as QA (Suitability Score: 2.5). The core assessment is an open-ended derivation/critique not capturable by choices. Conceptual Clarity = 3/10, Discriminability = 2/10.
+
+If REPLACE with Choice Questions
+Create 1-2 Single Choice and/or 1-2 Multiple Choice items that capture the convertible core.
+
+1. Choice type strategy
+
+* Prefer Single Choice for one best answer (direction of bias; significance; sign of comparative statics).
+* Use Multiple Choice for select-all-valid tasks (all assumptions that hold; all implied consequences).
+
+2. Depth strategies
+
+* Computational Judgment: multi-step calculation leading to a categorical judgment.
+* Scenario Application: apply a general model or theory to a new, specific micro-case.
+* Reverse-Reasoning: given an outcome, infer the most likely cause or condition.
+
+3. High-fidelity distractors (design matrix)
+
+* Conceptual: Almost Right; Conceptual Opposite; True but Irrelevant.
+* Numerical: Sign Error; Unit Error; Step-Omission Error; Formula Misuse.
+* Hard rules: options must be grammatically parallel and mutually exclusive; no "All of the above" or "None of the above"; numbers/units/precision consistent with the stem; distractors must trace to plausible error paths.
+
+4. Construct fully self-contained items (critical)
+
+* For each new choice item, first copy the source QA's Background and Data / Model Specification into the item.
+* Validate against the full paper; if any needed fact (equation, number, assumption) is missing, supplement verbatim from the paper.
+* Local renumbering: equations as Eq. (k), tables as Table k, starting from 1 inside that item; in-text references must point only to content provided within the same item.
+* No invention: never fabricate numbers, assumptions, symbols, or functional forms not in the paper.
+
+5. Justify each new item
+
+* Provide pi_justification explaining why it is valuable, which strategy it uses (Computational Judgment, Scenario Application, or Reverse-Reasoning), and the distractor design logic.
+
+Final Output Specification
+
+* Return a single JSON object (no code fences; valid JSON escaping).
+* The object must contain one key: final_question_bank.
+* final_question_bank is an array mixing:
+
+  * Kept QA problems (possibly with augmented Background/Data as above).
+  * Newly created choice items.
+
+Schemas
+
+1. Kept QA Problem (after optional Background/Data augmentation)
+   {
+   "question_type": "General QA" | "Table QA",
+   "question": "<Markdown with Background / Data / Model Specification / The Questions. Equations in fenced LaTeX; tables in Markdown; local references Eq. (k) / Table k only>",
+   "final_answer": "<string>",
+   "pi_justification": "<KEEP rationale + any Background/Data augmentation note>"
+   }
+
+2. Choice Question (fixed four options, no answer_explanation)
+   {
+   "question_type": "Single Choice" | "Multiple Choice",
+   "question": "<Markdown with Background / Data / Model Specification / Question. Equations in fenced LaTeX; tables in Markdown; local references Eq. (k) / Table k only>",
+   "options": [
+   {"value": "A", "text": "<option A>"},
+   {"value": "B", "text": "<option B>"},
+   {"value": "C", "text": "<option C>"},
+   {"value": "D", "text": "<option D>"}
+   ],
+   "answer": ["<A|B|C|D or a subset for Multiple Choice>"],
+   "pi_justification": "<assessment target + chosen strategy + distractor logic>"
+   }
+
+Global formatting rules
+
+* Equations must be presented in fenced LaTeX blocks; tables must be Markdown tables.
+* No references to figures/plots/charts.
+* All equation/table references in an item must map to content within the same item and use local numbering as Eq. (k) / Table k starting from 1.
+* All content must be drawn from the given paper or from the provided cornerstone QA items; no invention.
+
+Finally, we should perform a Clean-Up step for QA Problem if it is kept.
+
+1. Remove extra titles: Ensure that no extra descriptive small titles (e.g., "Breaking Symmetry") appear in the question or answer sections.
+
+2. Ensure numbering consistency: Verify that the question numbering follows the format (1., 2., 3.) and answers match this format without any additional subheadings.
+
+Now, apply this protocol to the provided cornerstone problems and return the final_question_bank JSON object.

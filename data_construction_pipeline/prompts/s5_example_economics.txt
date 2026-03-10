@@ -1,0 +1,44 @@
+## Example: Processing a Single Line (aligned with your upstream steps)
+
+Input (Example)
+
+```json
+{
+  "section_heading": "4.1 Estimation Method",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "y_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}" },
+  "knowledge_point_summary": "Two-way FE DiD recovers a causal effect under parallel trends.",
+  "question_types": ["Causal_Inference_Strategy", "Economic_Interpretation", "Derivation_and_Proof", "Assumption_Critique"],
+
+  "query_draft": "Explain the DiD identification and interpret the coefficient of interest; then analyze the bias direction when a contemporaneous positive shock hits only the treated group, and propose a robustness check.",
+  "core_answer": "Our primary empirical approach is DiD... The central identifying assumption is parallel trends... We estimate y_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}.",
+  "background_evidence": [
+    "D_{it} = Treated_i × Post_t.",
+    "y_{it} is the log of employment.",
+    "Parallel trends requires that, absent treatment, the average change in outcomes would have been the same across groups.",
+    "\\beta is the DiD estimand of interest.",
+    "The treated group is California; controls are Nevada and Arizona."
+  ]
+}
+```
+
+Output (Corresponding Single Line)
+
+````json
+{
+  "section_heading": "4.1 Estimation Method",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "y_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}" },
+  "knowledge_point_summary": "Two-way FE DiD recovers a causal effect under parallel trends.",
+  "question_types": ["Causal_Inference_Strategy", "Economic_Interpretation", "Derivation_and_Proof", "Assumption_Critique"],
+  "query_draft": "Explain the DiD identification and interpret the coefficient of interest; then analyze the bias direction when a contemporaneous positive shock hits only the treated group, and propose a robustness check.",
+  "core_answer": "Our primary empirical approach is DiD... The central identifying assumption is parallel trends... We estimate y_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it}.",
+  "background_evidence": [
+    "D_{it} = Treated_i × Post_t.",
+    "y_{it} is the log of employment.",
+    "Parallel trends requires that, absent treatment, the average change in outcomes would have been the same across groups.",
+    "\\beta is the DiD estimand of interest.",
+    "The treated group is California; controls are Nevada and Arizona."
+  ],
+  "question": "Background\\n\\nResearch question. Assess the causal impact of a state-level minimum wage increase on firm-level employment and state the identification framework.\\n\\nSetting and sample. A Difference-in-Differences (DiD) design compares firms in the treated state (California) to firms in control states (Nevada, Arizona) across pre- and post-policy periods.\\n\\nVariables and parameters.\\n- `y_{it}`: Log employment of firm `i` in year `t` (dimensionless; panel indices: firm `i` × year `t`; sample covers pre/post policy).\\n- `D_{it}`: Treatment indicator defined as `Treated_i × Post_t` (0/1).\\n- `\\beta`: Treatment-effect parameter (DiD estimand coefficient).\\n- `\\alpha_i, \\lambda_t`: Firm and year fixed effects.\\n\\n---\\n\\nData / Model Specification\\n\\nLocally renumbered starting at (1):\\n\\n```latex\\ny_{it} = \\beta D_{it} + \\alpha_i + \\lambda_t + \\varepsilon_{it} \\quad \\text{(Eq. (1))}\\n```\\n\\nIf empirical results are involved, you must construct a clean, readable Markdown table. The table must contain all numerical values necessary to answer the questions.\\n\\n---\\n\\nThe Questions\\n\\n(a) Derivation (satisfies Derivation Priority). In a two-period/two-group setup, derive the DiD estimator `\\hat{\\beta}` from the potential-outcomes framework and explain its correspondence to the parameter `\\beta` in Eq. (1).\\n\\n(b) Integrated interpretation. Using Eq. (1) and the variable definitions in the Background, provide the economic meaning of `\\beta` in a log specification; if a results table is present in Data/Model, interpret the relevant number(s).\\n\\n(c) High difficulty (example: robustness/alternative identification). Without introducing new data, propose a feasible robustness check (e.g., group-specific trends, window trimming, alternative clustering) or an alternative identification strategy (e.g., synthetic control/IV). State explicit criteria: what should be observed if identification holds, and what would indicate failure.\\n",
+  "final_answer": "1) (a) Derivation. Let group averages of potential outcomes be `\\bar{Y}^{d}_{g,t}`. The two-by-two DiD estimator is `\\hat{\\beta} = (\\bar{Y}_{1,post} - \\bar{Y}_{1,pre}) - (\\bar{Y}_{0,post} - \\bar{Y}_{0,pre})`. Under parallel trends, `\\hat{\\beta}` corresponds to `\\beta` in Eq. (1).\\n\\n2) (b) Integrated interpretation. `\\beta` measures the post-minus-pre change in the treated group relative to the control group; in a log specification it approximates a percentage change (×100). For example, if a table reports `\\beta = -0.05`, it implies roughly a 5% decline in log employment due to the policy.\\n\\n3) (c) High difficulty (robustness/alternative identification). Example: add group-specific trends to Eq. (1). If identification holds, the estimated `\\beta` should be stable; if prior bias arose from differential trends, the estimate will systematically adjust (e.g., become more negative). Window trimming/alternative clustering/synthetic control/IV should yield consistent direction and similar magnitude if identification is valid; substantial changes or loss of significance would indicate failure."
+}
+````

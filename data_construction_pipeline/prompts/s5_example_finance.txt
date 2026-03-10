@@ -1,0 +1,41 @@
+Example: Processing a Single Line (finance-oriented, aligned with upstream steps)
+
+Input (Example)
+
+```json
+{
+  "section_heading": "3. Asset Pricing Framework",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] E_t[m_{t+1} R_{i,t+1}] = 0" },
+  "knowledge_point_summary": "The SDF Euler condition implies linear beta pricing when the SDF is linear in factors; risk prices are the coefficients on factor exposures.",
+  "question_types": ["Derivation_and_Proof", "Finance_Interpretation", "Assumption_Critique"],
+  "query_draft": "Starting from the SDF Euler equation, derive linear beta pricing under a K-factor representation m_{t+1} = a - b' f_{t+1}. Interpret the Finance meaning of the risk prices and discuss an empirical test using Fama–MacBeth or GMM, including a specification of a J-test with pass/fail criteria.",
+  "core_answer": "If m_{t+1} = a - b' f_{t+1} with E[f_{t+1}] = \\mu_f and finite second moments, then E[R_i^e] = \\beta_i' \\lambda where \\beta_i = \\operatorname{Cov}(R_i^e, f) \\Sigma_f^{-1} and \\lambda = \\Sigma_f b. This yields linear factor pricing; \\lambda are factor risk premia.",
+  "background_evidence": [
+    "R_{i,t+1}^e denotes excess returns; f_{t+1} is the K×1 factor vector.",
+    "No-arbitrage implies there exists a strictly positive SDF m_{t+1} such that E_t[m_{t+1} R_{i,t+1}] = 0.",
+    "Assume m_{t+1} = a - b' f_{t+1} with finite second moments and nonsingular factor covariance \\Sigma_f.",
+    "Fama–MacBeth cross-sectional regression can estimate risk prices \\lambda; GMM can test overidentifying restrictions via the J-statistic."
+  ]
+}
+```
+
+Output (Corresponding Single Line)
+
+````json
+{
+  "section_heading": "3. Asset Pricing Framework",
+  "original_entity": { "entity_type": "Key_Equation", "entity_content": "[Eq. (1)] E_t[m_{t+1} R_{i,t+1}] = 0" },
+  "knowledge_point_summary": "The SDF Euler condition implies linear beta pricing when the SDF is linear in factors; risk prices are the coefficients on factor exposures.",
+  "question_types": ["Derivation_and_Proof", "Finance_Interpretation", "Assumption_Critique"],
+  "query_draft": "Starting from the SDF Euler equation, derive linear beta pricing under a K-factor representation m_{t+1} = a - b' f_{t+1}. Interpret the Finance meaning of the risk prices and discuss an empirical test using Fama–MacBeth or GMM, including a specification of a J-test with pass/fail criteria.",
+  "core_answer": "If m_{t+1} = a - b' f_{t+1} with E[f_{t+1}] = \\mu_f and finite second moments, then E[R_i^e] = \\beta_i' \\lambda where \\beta_i = \\operatorname{Cov}(R_i^e, f) \\Sigma_f^{-1} and \\lambda = \\Sigma_f b. This yields linear factor pricing; \\lambda are factor risk premia.",
+  "background_evidence": [
+    "R_{i,t+1}^e denotes excess returns; f_{t+1} is the K×1 factor vector.",
+    "No-arbitrage implies there exists a strictly positive SDF m_{t+1} such that E_t[m_{t+1} R_{i,t+1}] = 0.",
+    "Assume m_{t+1} = a - b' f_{t+1} with finite second moments and nonsingular factor covariance \\Sigma_f.",
+    "Fama–MacBeth cross-sectional regression can estimate risk prices \\lambda; GMM can test overidentifying restrictions via the J-statistic."
+  ],
+  "question": "Background\\n\\nResearch question. Do excess returns obey linear factor pricing implied by a linear SDF, and how can risk prices be estimated and tested?\\n\\nSetting and sample. Consider a K-factor model for excess returns across test portfolios (or assets) observed over T periods.\\n\\nVariables and parameters.\\n- `R_{i,t+1}^e`: Excess return of asset/portfolio `i` from `t` to `t+1` (dimensionless).\\n- `f_{t+1}`: K×1 factor return vector (dimensionless).\\n- `m_{t+1}`: Stochastic discount factor (positive, dimensionless).\\n- `a, b`: SDF intercept and K×1 loading vector in `m_{t+1} = a - b' f_{t+1}`.\\n- `\\beta_i`: K×1 factor exposure of asset `i`.\\n- `\\lambda`: K×1 vector of factor risk prices.\\n- Indices: assets/portfolios `i = 1,\\ldots,N`; time `t = 1,\\ldots,T`.\\n\\n---\\n\\nData / Model Specification\\n\\nLocally renumbered starting at (1):\\n\\n```latex\\nE_t[m_{t+1} R_{i,t+1}] = 0 \\quad \\text{(Eq. (1))}\\n```\\n\\n```latex\\nm_{t+1} = a - b' f_{t+1} \\quad \\text{(Eq. (2))}\\n```\\n\\nUnder finite second moments and nonsingular `\\Sigma_f = \\operatorname{Var}(f_{t+1})`, linear SDF implies linear beta pricing:\\n\\n```latex\\nE[R_i^e] = \\beta_i' \\lambda, \\quad \\beta_i = \\operatorname{Cov}(R_i^e, f_{t+1}) \\Sigma_f^{-1}, \\quad \\lambda = \\Sigma_f b \\quad \\text{(Eq. (3))}\\n```\\n\\nIf empirical results are involved, you must construct a clean Markdown table including all necessary numbers (e.g., estimated `\\lambda`, standard errors, J-statistic, p-value).\\n\\n---\\n\\nThe Questions\\n\\n(a) Derivation. Starting from **Eq. (1)** and **Eq. (2)**, derive **Eq. (3)**, explicitly identifying each step that uses no-arbitrage and finite-second-moment assumptions.\\n\\n(b) Integrated interpretation. Using the definitions in the **Background**, interpret `\\lambda` Financeally and explain how Fama–MacBeth two-pass regressions recover `\\lambda` under **Eq. (3)`. If a results table is present in **Data / Model**, interpret the reported estimates.\\n\\n(c) High difficulty (factor identification and testing). Formulate GMM moment conditions that correspond to **Eq. (3)**. Define the overidentifying J-test and state pass/fail criteria. Discuss how near-collinearity of factors (weak cross-sectional variation in `\\beta_i`) would affect identification and the sampling distribution of the test statistic, and indicate the expected direction of instability in `\\hat{\\lambda}`.\\n",
+  "final_answer": "1) (a) Derivation. From **Eq. (1)**, `E[m_{t+1} R_{i,t+1}] = 0`. With **Eq. (2)**, `E[(a - b' f_{t+1}) R_{i,t+1}] = 0`. Rearranging yields `a E[R_{i}^e] = b' E[f_{t+1} R_{i,t+1}^e]`. By the covariance decomposition and finite second moments, `E[f R_i^e] = \\operatorname{Cov}(f, R_i^e) + E[f] E[R_i^e]`. Solving for `E[R_i^e]` and stacking across assets gives `E[R_i^e] = \\beta_i' \\lambda` with `\\beta_i = \\operatorname{Cov}(R_i^e, f) \\Sigma_f^{-1}` and `\\lambda = \\Sigma_f b`, which is **Eq. (3)**.\\n\\n2) (b) Integrated interpretation. `\\lambda` are factor risk prices: expected excess returns per unit of factor exposure. In two-pass Fama–MacBeth, pass-1 estimates `\\hat{\\beta}_i`, pass-2 cross-sectionally regresses average excess returns on `\\hat{\\beta}_i` to obtain `\\hat{\\lambda}`; under **Eq. (3)** and standard sampling conditions, `\\hat{\\lambda}` is a consistent estimate of the risk premia. If a table reports `\\hat{\\lambda}` and standard errors, statistical significance indicates priced risk.\\n\\n3) (c) High difficulty. GMM uses moments `g(R^e, f; \\theta) = (R_{i,t+1}^e - \\beta_i' \\lambda)` (or the stacked version with instruments). The J-test evaluates `n \\times` the minimized quadratic form of sample moments with an optimal weighting matrix; pass if the p-value exceeds the chosen level, fail otherwise. Near-collinearity in factors weakens identification: `\\Sigma_f` approaches singularity, inflating variance of `\\hat{\\beta}_i` and `\\hat{\\lambda}`; the J-statistic becomes unstable and power against misspecification falls. Directionally, `\\hat{\\lambda}` exhibits dispersion and sensitivity to portfolio sets; small perturbations in `\\hat{\\beta}` propagate into large changes in estimated premia."
+}
+````
