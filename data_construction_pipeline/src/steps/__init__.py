@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Pipeline step implementations (S1 through S8)."""
 

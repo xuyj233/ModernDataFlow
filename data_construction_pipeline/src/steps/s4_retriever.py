@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S4: Retriever -- verbatim evidence extraction from the paper."""
 

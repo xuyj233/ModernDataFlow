@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S3: Query Generator -- synthesize question types into query drafts."""
 

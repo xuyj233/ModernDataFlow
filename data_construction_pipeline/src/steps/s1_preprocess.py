@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S1: Preprocess -- clean raw paper Markdown for downstream analysis."""
 

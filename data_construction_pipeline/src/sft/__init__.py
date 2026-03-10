@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """SFT format converters and choice-question explanation generator."""
 

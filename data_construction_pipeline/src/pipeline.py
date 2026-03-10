@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Pipeline orchestrator: step registry, execution, dry-run, status."""
 

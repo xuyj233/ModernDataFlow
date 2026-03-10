@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Configuration loader: YAML parsing, env-var resolution, typed dataclasses."""
 

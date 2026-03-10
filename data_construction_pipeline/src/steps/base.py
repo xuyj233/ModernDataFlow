@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Abstract base class for all pipeline steps.
 

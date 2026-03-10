@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Unified LLM client with retry, logging, and optional output validation."""
 

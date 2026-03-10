@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """LLM-powered student-facing explanation generator for choice questions."""
 

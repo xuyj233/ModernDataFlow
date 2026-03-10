@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Structured logging: JSON file output + colored console output."""
 

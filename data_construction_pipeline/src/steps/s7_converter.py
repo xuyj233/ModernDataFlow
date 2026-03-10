@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S7: Converter -- build the final question bank (QA + choice items)."""
 

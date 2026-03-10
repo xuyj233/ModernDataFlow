@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S2: Editor -- entity extraction, knowledge point tagging."""
 

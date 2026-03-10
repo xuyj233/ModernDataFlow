@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Alpaca (Instruction) format converter for SFT data."""
 

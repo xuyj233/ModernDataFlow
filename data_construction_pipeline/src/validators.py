@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """JSON Schema validators and repair utilities for LLM output."""
 

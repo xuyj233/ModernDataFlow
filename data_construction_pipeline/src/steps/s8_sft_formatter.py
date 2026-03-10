@@ -1,4 +1,3 @@
-# Copyright 2026 Bizcompass Team
 
 """Step S8: SFT Formatter -- convert question banks to SFT training data."""
 

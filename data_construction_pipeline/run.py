@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# Copyright 2026 Bizcompass Team
 
 """CLI entry point for the data construction pipeline."""
 
